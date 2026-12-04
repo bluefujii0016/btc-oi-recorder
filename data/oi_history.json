@@ -1,5 +1,12 @@
 [
   {
+    "ts": "2026-12-04T11:15:29.000Z",
+    "price": "51208",
+    "oi": "6.32",
+    "funding": "0.0012",
+    "source": "coinalyze-binance-auto"
+  },
+  {
     "ts": "2026-12-04T10:15:30.000Z",
     "price": "50328",
     "oi": "6.22",
@@ -1389,13 +1396,6 @@
     "ts": "2026-11-26T04:15:28.000Z",
     "price": "60897",
     "oi": "5.88",
-    "funding": "0.0080",
-    "source": "coinalyze-binance-auto"
-  },
-  {
-    "ts": "2026-11-26T03:05:40.000Z",
-    "price": "60608",
-    "oi": "5.85",
     "funding": "0.0080",
     "source": "coinalyze-binance-auto"
   }
