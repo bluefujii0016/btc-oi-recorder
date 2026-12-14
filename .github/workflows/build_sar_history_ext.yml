@@ -1,0 +1,31 @@
+name: build-sar-history-ext
+on:
+  workflow_dispatch:      # 手動実行のみ(1回きりの取得用)
+    inputs:
+      start:
+        description: "開始日(空欄なら 2019-09-01。BTCUSDT無期限の上場月)"
+        required: false
+        type: string
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ライブラリのインストール
+        run: pip install requests
+      - name: 取得とSARの計算
+        run: python scripts/build_sar_history_ext.py ${{ inputs.start }}
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/history/sar_history_BTCUSDT_15m_2019-2024.csv.gz data/history/sar_history_ext_manifest.json
+          git commit -m "add SAR history extension 2019-2024 (BTCUSDT perp 15m)" || echo "no changes"
+          git pull --rebase
+          git push
