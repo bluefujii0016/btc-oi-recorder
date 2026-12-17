@@ -1,8 +1,4 @@
 {
- "active": [
-  "collect_failed"
- ],
- "sent_at": {
-  "collect_failed": 1797547226
- }
+ "active": [],
+ "sent_at": {}
 }
