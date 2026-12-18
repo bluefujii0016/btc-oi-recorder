@@ -51,3 +51,4 @@
 {"ts": "2026-12-16T21:46:48Z", "job": "reconcile_daily", "days": [{"day": "2026-12-15", "oi": {"replaced_cv": 288, "added": 0, "diff": {"n": 288, "median": 0.0005326484819949922, "p95": 0.0038014928857450616, "max": 0.01646590841834399}}, "px": {"replaced_cv": 288, "added": 0, "diff": {"n": 288, "median": 0.0, "p95": 0.0, "max": 0.0021889861771634293}}}], "unpublished": []}
 {"ts": "2026-12-17T18:28:30Z", "job": "reconcile_daily", "days": [{"day": "2026-12-16", "oi": {"replaced_cv": 288, "added": 0, "diff": {"n": 288, "median": 0.0004504489095388558, "p95": 0.002651048445522918, "max": 0.009402324669075677}}, "px": {"replaced_cv": 288, "added": 0, "diff": {"n": 288, "median": 0.0, "p95": 0.0, "max": 0.0}}}], "unpublished": []}
 {"ts": "2026-12-17T22:40:26Z", "job": "check", "problems": ["収集ジョブ(collect_live)が失敗しました。Actions のログを確認してください"]}
+{"ts": "2026-12-18T00:37:39Z", "job": "check", "problems": ["収集ジョブ(collect_live)が失敗しました。Actions のログを確認してください"]}
