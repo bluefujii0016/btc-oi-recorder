@@ -53,3 +53,4 @@
 {"ts": "2026-12-17T22:40:26Z", "job": "check", "problems": ["収集ジョブ(collect_live)が失敗しました。Actions のログを確認してください"]}
 {"ts": "2026-12-18T00:37:39Z", "job": "check", "problems": ["収集ジョブ(collect_live)が失敗しました。Actions のログを確認してください"]}
 {"ts": "2026-12-18T00:56:46Z", "job": "check", "problems": ["収集ジョブ(collect_live)が失敗しました。Actions のログを確認してください"]}
+{"ts": "2026-12-18T01:37:32Z", "job": "check", "problems": ["収集ジョブ(collect_live)が失敗しました。Actions のログを確認してください"]}
