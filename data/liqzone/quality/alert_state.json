@@ -1,16 +1,4 @@
 {
- "active": [
-  "collect_failed",
-  "stale:liq_5m:BTCUSDT.6",
-  "stale:liq_5m:BTCUSDT_PERP.A",
-  "stale:ohlcv_5m:",
-  "stale:oi_5m:"
- ],
- "sent_at": {
-  "collect_failed": 1797554259,
-  "stale:liq_5m:BTCUSDT.6": 1797561452,
-  "stale:liq_5m:BTCUSDT_PERP.A": 1797561452,
-  "stale:ohlcv_5m:": 1797561452,
-  "stale:oi_5m:": 1797561452
- }
+ "active": [],
+ "sent_at": {}
 }
