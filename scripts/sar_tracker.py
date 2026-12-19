@@ -851,6 +851,42 @@ def levels_for_dot2(record, as_dict=False):
         return None
 
 
+CTX_KEYS = ("tq", "td", "oq", "vr", "vx", "mh", "ri", "vw", "ls", "fr", "rp")
+CTX_LOG_PATH = "data/dot2_context.jsonl"
+
+
+def dot2_context(record, flip_t):
+    """2点目の時点の地合いの数値（生の値）を取り、data/dot2_context.jsonl に1行残す。失敗しても通知は送る。"""
+    try:
+        from market_context import market_context
+        ctx = market_context(record["t"], COINALYZE_API_KEY, record.get("ls_ratio"))
+    except Exception as e:
+        print(f"地合いの数値を出せませんでした(処理は継続): {e}", file=sys.stderr)
+        return {}
+    try:
+        row = {"flip_t": flip_t, "side": "L" if record["trend"] == "up" else "S", "dot2_t": record["t"],
+               "close": record["close"], "recorded_at": datetime.now(timezone.utc).isoformat(), **ctx}
+        with open(CTX_LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    except Exception as e:
+        print(f"地合いの記録に失敗(処理は継続): {e}", file=sys.stderr)
+    return ctx
+
+
+def context_line(ctx):
+    """地合いの数値を1行にする（判定はしない）。値のない項目は省く。"""
+    if not ctx:
+        return "地合い: データなし\n"
+    parts = []
+    if "tq" in ctx: parts.append(f"4h価格 {ctx['tq']:+.2f}%")
+    if "oq" in ctx: parts.append(f"OI 4h {ctx['oq']:+.2f}%")
+    if "vr" in ctx: parts.append(f"出来高 {ctx['vr']:.2f}倍")
+    if "ls" in ctx: parts.append(f"L/S {ctx['ls']:.2f}")
+    if "fr" in ctx: parts.append(f"FR {ctx['fr']:+.4f}")
+    if "rp" in ctx: parts.append(f"7日位置 {ctx['rp']:.0f}%")
+    return "地合い: " + " / ".join(parts) + "\n"
+
+
 def notify_dot2(record):
     """転換後2本目の足が同じ向きで確定したときの通知(判断用)。
     判定やおすすめは付けず、状態と判断記録ページへのリンクだけを送る。"""
@@ -879,6 +915,8 @@ def notify_dot2(record):
             ("h", {"up": "u", "down": "d"}.get(tr1h, ""))]
     lv = levels_for_dot2(record, as_dict=True) or {}
     info += [(k, lv[k]) for k in ("ru", "rd", "hi", "lo") if k in lv]
+    ctx = dot2_context(record, flip_t)
+    info += [(k, ctx[k]) for k in CTX_KEYS if k in ctx]
     tail = "".join(f"_{k}{v}" for k, v in info if v not in ("", None))
     link = f"判断を記録: {DECISION_PAGE_URL}#f{flip_t}-{'L' if up else 'S'}{tail}\n" if DECISION_PAGE_URL else ""
     lag_line = f"⚠️ 通知が{lag_min:.0f}分遅れています\n" if lag_min >= 5 else ""
@@ -888,6 +926,7 @@ def notify_dot2(record):
         f"{h1_line}"
         f"価格: {record['close']:.1f} / SAR: {record['sar']:.1f}(距離{dist:.2f}%)\n"
         f"{levels_for_dot2(record) or ''}"
+        f"{context_line(ctx)}"
         f"{lag_line}"
         f"{link}"
     )
