@@ -118,3 +118,45 @@ class HelloTradeReader(Reader):
         except Exception:  # noqa: BLE001
             pass
         return c
+
+
+def fetch_candles(symbol, t_from, t_to, wait=15):
+    """過去の1分足を from〜to（unix秒）でまとめて取る。読むだけ。"""
+    r = HelloTradeReader()
+    ws = r._connect()
+    ws.send(json.dumps({"type": "subscribe", "channel": "candles", "symbols": [symbol], "timespan": "MINUTE",
+                        "multiplier": 1, "from": int(t_from), "to": int(t_to), "combined": True}))
+    ws.settimeout(5)
+    out, errors, t_end = {}, [], time.time() + wait
+    while time.time() < t_end:
+        try:
+            raw = ws.recv()
+        except websocket.WebSocketTimeoutException:
+            if out:
+                break
+            continue
+        try:
+            m = json.loads(raw)
+        except ValueError:
+            continue
+        if m.get("type") == "error":
+            errors.append(json.dumps(m, ensure_ascii=False)[:300]); break
+        if m.get("type") != "marketData" or m.get("channel") != "candles":
+            continue
+        d = m.get("data") or {}
+        rows = d.get("candles") if isinstance(d.get("candles"), list) else [d]
+        got_batch = isinstance(d.get("candles"), list)
+        for x in rows:
+            if x.get("timeStamp") is None:
+                continue
+            t = int(x["timeStamp"])
+            if t_from <= t <= t_to:
+                out[t] = {"t": t, "symbol": symbol, "o": _f(x.get("open")), "h": _f(x.get("high")), "l": _f(x.get("low")),
+                          "c": _f(x.get("close")), "vol": _f(x.get("volume")), "vwa": _f(x.get("vwa"))}
+        if got_batch:
+            break
+    try:
+        ws.close()
+    except Exception:  # noqa: BLE001
+        pass
+    return [out[k] for k in sorted(out)], errors

@@ -1,0 +1,33 @@
+name: HelloTrade candles backfill (manual)
+
+# HelloTradeの過去の1分足を公開データから取って残す。手動でだけ動く。読むだけ。
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "何日分さかのぼるか"
+        default: "8"
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install websocket-client
+      - run: python scripts/backfill_candles.py --symbols BTC,ETH --days "${{ github.event.inputs.days || '8' }}"
+      - name: Commit
+        run: |
+          git config user.name "book-recorder-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/books/ || true
+          git diff --cached --quiet || git commit -m "hellotrade candles backfill [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && break
+            sleep 5
+          done
