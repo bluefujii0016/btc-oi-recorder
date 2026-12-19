@@ -873,12 +873,14 @@ def notify_dot2(record):
     else:
         h1_line = f"1h SAR: {'上昇' if tr1h == 'up' else '下落'}({'同じ向き' if (tr1h == 'up') == up else '逆向き'})\n"
     dist = abs(record["close"] - record["sar"]) / record["close"] * 100
-    # 記録ページにも同じ情報を出すため、リンクの # のあとに値を付ける（ページは外のデータを読めないため）
-    info = {"p": round(float(record["close"]), 1), "sar": round(float(record["sar"]), 1),
-            "h1": {"up": "u", "down": "d"}.get(tr1h, "")}
-    info.update(levels_for_dot2(record, as_dict=True) or {})
-    qs = "&".join(f"{k}={v}" for k, v in info.items() if v not in ("", None))
-    link = f"判断を記録: {DECISION_PAGE_URL}#f{flip_t}-{'L' if up else 'S'}&{qs}\n" if DECISION_PAGE_URL else ""
+    # 記録ページにも同じ情報を出すため、リンクの # のあとに値を付ける（ページは外のデータを読めないため）。
+    # Discord→Claudeアプリの受け渡しで & や = を含む # 以降が落ちるので、_ 区切りで「キー+値」をつなぐ
+    info = [("p", round(float(record["close"]), 1)), ("s", round(float(record["sar"]), 1)),
+            ("h", {"up": "u", "down": "d"}.get(tr1h, ""))]
+    lv = levels_for_dot2(record, as_dict=True) or {}
+    info += [(k, lv[k]) for k in ("ru", "rd", "hi", "lo") if k in lv]
+    tail = "".join(f"_{k}{v}" for k, v in info if v not in ("", None))
+    link = f"判断を記録: {DECISION_PAGE_URL}#f{flip_t}-{'L' if up else 'S'}{tail}\n" if DECISION_PAGE_URL else ""
     lag_line = f"⚠️ 通知が{lag_min:.0f}分遅れています\n" if lag_min >= 5 else ""
     content = (
         f"**SAR 2点目確定({'上昇' if up else '下落'})**\n"
