@@ -873,6 +873,44 @@ def dot2_context(record, flip_t, levels=None):
     return ctx
 
 
+_B36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+
+def _b36(n, width, signed=False):
+    """整数を固定幅の36進にする。signed は 36**width/2 を足してから。範囲外や値なしは '-' で埋める。"""
+    if n is None:
+        return "-" * width
+    n = int(round(n)) + (36 ** width // 2 if signed else 0)
+    if n < 0 or n >= 36 ** width:
+        return "-" * width
+    out = ""
+    for _ in range(width):
+        out = _B36[n % 36] + out
+        n //= 36
+    return out
+
+
+def pack_link(record, tr1h, lv, ctx):
+    """記録ページに渡す値を c1 で始まる1つの符号にする（並びと幅はページ側の unpackLink と同じ）。
+    価格は整数ドル、他の価格は価格との差、％は100倍、比は100倍、FRは10万倍。"""
+    p = float(record["close"])
+    def d(v):
+        return None if v is None else float(v) - p
+    g = lambda k: ctx.get(k)
+    sc = lambda k, m: None if g(k) is None else float(g(k)) * m
+    parts = [
+        _b36(p, 4),
+        _b36(d(record.get("sar")), 3, True), _b36(d(lv.get("hi")), 3, True), _b36(d(lv.get("lo")), 3, True),
+        _b36(d(g("bu")), 3, True), _b36(d(g("bm")), 3, True), _b36(d(g("bl")), 3, True),
+        _b36(d(g("wh")), 3, True), _b36(d(g("wl")), 3, True),
+        _b36(sc("tq", 100), 3, True), _b36(sc("td", 100), 3, True), _b36(sc("oq", 100), 3, True), _b36(sc("vw", 100), 3, True),
+        _b36(sc("vr", 100), 2), _b36(sc("vx", 100), 2),
+        _b36(g("mh"), 3, True), _b36(g("ri"), 2), _b36(g("rp"), 2), _b36(sc("ls", 100), 2), _b36(sc("fr", 100000), 3, True),
+        {"up": "u", "down": "d"}.get(tr1h, "n"),
+    ]
+    return "c1" + "".join(parts)
+
+
 def context_line(ctx):
     """地合いの数値を1行にする（判定はしない）。値のない項目は省く。"""
     if not ctx:
@@ -911,13 +949,11 @@ def notify_dot2(record):
     dist = abs(record["close"] - record["sar"]) / record["close"] * 100
     # 記録ページにも同じ情報を出すため、リンクの # のあとに値を付ける（ページは外のデータを読めないため）。
     # Discord→Claudeアプリの受け渡しで & や = を含む # 以降が落ちるので、_ 区切りで「キー+値」をつなぐ
-    info = [("p", round(float(record["close"]), 1)), ("s", round(float(record["sar"]), 1)),
-            ("h", {"up": "u", "down": "d"}.get(tr1h, ""))]
     lv = levels_for_dot2(record, as_dict=True) or {}
-    info += [(k, lv[k]) for k in ("ru", "rd", "hi", "lo") if k in lv]
     ctx = dot2_context(record, flip_t, lv)
-    info += [(k, ctx[k]) for k in CTX_KEYS if k in ctx]
-    tail = "".join(f"_{k}{v}" for k, v in info if v not in ("", None))
+    # リンクが長いと Discord→Claudeアプリ の受け渡しで # 以降が丸ごと落ちる（12/19 22:30 に確認）。
+    # 値は短い固定幅の符号（pack_link）1つにまとめ、以前の短いリンクと同じくらいの長さに収める
+    tail = "_" + pack_link(record, tr1h, lv, ctx)
     link = f"判断を記録: {DECISION_PAGE_URL}#f{flip_t}-{'L' if up else 'S'}{tail}\n" if DECISION_PAGE_URL else ""
     lag_line = f"⚠️ 通知が{lag_min:.0f}分遅れています\n" if lag_min >= 5 else ""
     content = (
