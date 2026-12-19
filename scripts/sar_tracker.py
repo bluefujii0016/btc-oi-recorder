@@ -35,7 +35,7 @@ import os
 import sys
 import json
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 import requests
 
@@ -44,6 +44,8 @@ import requests
 # ---------------------------------------------------------------------------
 COINALYZE_API_KEY = os.environ.get("COINALYZE_API_KEY", "")
 DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
+# 判断記録ページのURL(リポジトリ変数 DECISION_PAGE_URL)。未設定ならリンクなしで通知する
+DECISION_PAGE_URL = os.environ.get("DECISION_PAGE_URL", "").strip()
 
 SYMBOL = "BTCUSDT_PERP.A"           # Binance BTCUSDT Perp (SAR/OHLCV計算はこちらに統一)
 INTERVAL = "15min"                  # Coinalyze側の interval 表記
@@ -639,6 +641,7 @@ def step_psar(state, bar, af_start=AF_START, af_step=AF_STEP, af_max=AF_MAX):
         "dots_since_flip": new_dots,
         "last_processed_t": bar["t"],
         "last_notified_flip_t": state.get("last_notified_flip_t"),
+        "last_notified_dot2_t": state.get("last_notified_dot2_t"),
         "approach_notified": state.get("approach_notified", False),
         "prev_distance_pct": state.get("prev_distance_pct"),
         "recent_bars": recent_bars,
@@ -814,6 +817,42 @@ def notify_discord(record):
         f"✅ SAR:Binance OHLCVから継続計算(Wilder式 0.02/0.02/0.20) / 清算:Bybit近似値"
     )
 
+    resp = requests.post(DISCORD_WEBHOOK_URL, json={"content": content}, timeout=15)
+    resp.raise_for_status()
+
+
+def notify_dot2(record):
+    """転換後2本目の足が同じ向きで確定したときの通知(判断用)。
+    判定やおすすめは付けず、状態と判断記録ページへのリンクだけを送る。"""
+    if not DISCORD_WEBHOOK_URL:
+        print("DISCORD_WEBHOOK_URL未設定のため通知をスキップします", file=sys.stderr)
+        return
+    up = record["trend"] == "up"
+    flip_t = record["t"] - BAR_SECONDS  # 転換した足(1点目)の開始時刻
+    jst = timezone(timedelta(hours=9))
+    flip_jst = datetime.fromtimestamp(flip_t, tz=jst).strftime("%m/%d %H:%M")
+    deadline_jst = datetime.fromtimestamp(flip_t + 5 * BAR_SECONDS, tz=jst).strftime("%H:%M")
+    now_ts = datetime.now(timezone.utc).timestamp()
+    if now_ts >= flip_t + 5 * BAR_SECONDS:
+        print(f"2点目の通知は受付時間を過ぎたため送りません (flip_t={flip_t})", file=sys.stderr)
+        return
+    lag_min = (now_ts - (record["t"] + BAR_SECONDS)) / 60
+    tr1h = record.get("sar1h_trend")
+    if tr1h is None:
+        h1_line = "1h SAR: 不明\n"
+    else:
+        h1_line = f"1h SAR: {'上昇' if tr1h == 'up' else '下落'}({'同じ向き' if (tr1h == 'up') == up else '逆向き'})\n"
+    dist = abs(record["close"] - record["sar"]) / record["close"] * 100
+    link = f"判断を記録: {DECISION_PAGE_URL}#f{flip_t}-{'L' if up else 'S'}\n" if DECISION_PAGE_URL else ""
+    lag_line = f"⚠️ 通知が{lag_min:.0f}分遅れています\n" if lag_min >= 5 else ""
+    content = (
+        f"**SAR 2点目確定({'上昇' if up else '下落'})**\n"
+        f"転換した足: {flip_jst} JST / 受付は5点目確定の前({deadline_jst} JST)まで\n"
+        f"{h1_line}"
+        f"価格: {record['close']:.1f} / SAR: {record['sar']:.1f}(距離{dist:.2f}%)\n"
+        f"{lag_line}"
+        f"{link}"
+    )
     resp = requests.post(DISCORD_WEBHOOK_URL, json={"content": content}, timeout=15)
     resp.raise_for_status()
 
@@ -998,6 +1037,16 @@ def main():
             state["last_notified_flip_t"] = bar["t"]
             notified_any = True
             print(f"=> 転換1点目を検知し、Discordに通知しました (t={bar['t']})", file=sys.stderr)
+
+        if record["dots_since_flip"] == 2 and state.get("last_notified_dot2_t") != bar["t"]:
+            # 判断用の通知。失敗しても記録と他の通知は止めない
+            try:
+                notify_dot2(record)
+                state["last_notified_dot2_t"] = bar["t"]
+                notified_any = True
+                print(f"=> 2点目の確定を通知しました (t={bar['t']})", file=sys.stderr)
+            except Exception as e:
+                print(f"2点目の通知に失敗(処理は継続): {e}", file=sys.stderr)
 
         if record["reversed"]:
             # 転換が起きたら、次のトレンドに向けて接近通知のフラグをリセット
