@@ -1,0 +1,47 @@
+name: HelloTrade book recorder (15m)
+
+# HelloTradeの公開マーケットデータ（板・約定・マーク価格・1分足）を読んで残す。
+# 読むだけで、認証・発注・口座への操作はしない。トレコン（〜2027-01-07）が終わったら止まる。
+# 取引所ごとの読み方は scripts/book_recorder/ に分けてあるので、MEXC用はreaderを1つ足して別のworkflowにする。
+
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    concurrency:
+      group: hellotrade-book
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install websocket-client
+
+      - name: Record public market data
+        run: python scripts/record_books.py --exchange hellotrade --symbols BTC,ETH --seconds 60 --until 2027-01-08
+
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "book-recorder-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/books/ || true
+          git diff --cached --quiet || git commit -m "hellotrade book: $(date -u +'%Y-%m-%d %H:%M') UTC [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && break
+            echo "push失敗、再試行します ($i/3)"
+            sleep 5
+          done
