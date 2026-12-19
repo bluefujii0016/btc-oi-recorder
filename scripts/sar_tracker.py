@@ -822,9 +822,9 @@ def notify_discord(record):
     resp.raise_for_status()
 
 
-def levels_for_dot2(record):
+def levels_for_dot2(record, as_dict=False):
     """2点目の通知に添える節目: 上下の1,000ドル刻みのキリ番と、直近24時間（15分足96本）の高値・安値。
-    判断のための情報だけで、判定はしない。読めないときは None を返す。"""
+    判断のための情報だけで、判定はしない。読めないときは None を返す。as_dict=True なら数値の辞書を返す。"""
     try:
         price = float(record["close"])
         t_now = record["t"]
@@ -841,6 +841,8 @@ def levels_for_dot2(record):
                     hi, lo = max(hi, float(r["high"])), min(lo, float(r["low"]))
         up_round = (math.floor(price / 1000) + 1) * 1000
         dn_round = math.ceil(price / 1000) * 1000 - 1000
+        if as_dict:
+            return {"ru": up_round, "rd": dn_round, "hi": round(hi, 1), "lo": round(lo, 1)}
         pct = lambda x: (x / price - 1) * 100
         return (f"キリ番: 上 {up_round:,.0f}({pct(up_round):+.2f}%) / 下 {dn_round:,.0f}({pct(dn_round):+.2f}%)\n"
                 f"24時間: 高値 {hi:,.1f}({pct(hi):+.2f}%) / 安値 {lo:,.1f}({pct(lo):+.2f}%)\n")
@@ -871,7 +873,12 @@ def notify_dot2(record):
     else:
         h1_line = f"1h SAR: {'上昇' if tr1h == 'up' else '下落'}({'同じ向き' if (tr1h == 'up') == up else '逆向き'})\n"
     dist = abs(record["close"] - record["sar"]) / record["close"] * 100
-    link = f"判断を記録: {DECISION_PAGE_URL}#f{flip_t}-{'L' if up else 'S'}\n" if DECISION_PAGE_URL else ""
+    # 記録ページにも同じ情報を出すため、リンクの # のあとに値を付ける（ページは外のデータを読めないため）
+    info = {"p": round(float(record["close"]), 1), "sar": round(float(record["sar"]), 1),
+            "h1": {"up": "u", "down": "d"}.get(tr1h, "")}
+    info.update(levels_for_dot2(record, as_dict=True) or {})
+    qs = "&".join(f"{k}={v}" for k, v in info.items() if v not in ("", None))
+    link = f"判断を記録: {DECISION_PAGE_URL}#f{flip_t}-{'L' if up else 'S'}&{qs}\n" if DECISION_PAGE_URL else ""
     lag_line = f"⚠️ 通知が{lag_min:.0f}分遅れています\n" if lag_min >= 5 else ""
     content = (
         f"**SAR 2点目確定({'上昇' if up else '下落'})**\n"
