@@ -851,7 +851,7 @@ def levels_for_dot2(record, as_dict=False):
         return None
 
 
-CTX_KEYS = ("tq", "td", "oq", "vr", "vx", "mh", "ri", "vw", "ls", "fr", "rp")
+CTX_KEYS = ("tq", "td", "oq", "vr", "vx", "mh", "ri", "vw", "ls", "fr", "rp", "bu", "bm", "bl", "wh", "wl")
 CTX_LOG_PATH = "data/dot2_context.jsonl"
 
 

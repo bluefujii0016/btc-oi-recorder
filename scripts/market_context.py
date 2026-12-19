@@ -6,6 +6,7 @@ Coinalyze の Binance BTCUSDT無期限（BTCUSDT_PERP.A）から、転換後2本
   vx: 直近4時間の値幅 ÷ その前24時間の4時間平均     oq: 4時間のOI変化%（ドル建て）
   mh: 4時間足MACD(12,26,9)ヒストグラム（確定した4時間足）   ri: 4時間足RSI(14)（同）
   fr: 直近のファンディング（Coinalyzeの値そのまま）   ls: ロング/ショート比率（sar_tracker と同じ取得）
+  bu/bm/bl: 4時間足ボリンジャーバンド(20, 2σ)の上限/中心/下限（確定した4時間足）   wh/wl: 7日の高値/安値
 取れなかった値は入れない（推定で埋めない）。
 """
 import sys
@@ -83,6 +84,7 @@ def from_bars(b15, b4h, oi15, fund, t_end):
         if len(b) >= 672:
             w = b[-672:]
             hi, lo = max(float(x["h"]) for x in w), min(float(x["l"]) for x in w)
+            out["wh"], out["wl"] = hi, lo
             if hi > lo:
                 out["rp"] = (c - lo) / (hi - lo) * 100
     h = [float(x["c"]) for x in b4h if x["t"] + H4 <= t_end]
@@ -92,13 +94,19 @@ def from_bars(b15, b4h, oi15, fund, t_end):
     r = rsi(h)
     if r is not None:
         out["ri"] = r
+    if len(h) >= 20:
+        w = h[-20:]
+        mid = sum(w) / 20
+        sd = (sum((x - mid) ** 2 for x in w) / 20) ** 0.5
+        out["bu"], out["bm"], out["bl"] = mid + 2 * sd, mid, mid - 2 * sd
     o = [x for x in oi15 if x["t"] + BAR <= t_end]
     if len(o) >= 17 and float(o[-17]["c"]) > 0:
         out["oq"] = (float(o[-1]["c"]) / float(o[-17]["c"]) - 1) * 100
     f = [x for x in fund if x["t"] <= t_end]
     if f:
         out["fr"] = float(f[-1]["c"])
-    nd = {"tq": 3, "td": 3, "rp": 1, "vw": 3, "vr": 2, "vx": 2, "oq": 3, "mh": 1, "ri": 1, "fr": 5}
+    nd = {"tq": 3, "td": 3, "rp": 1, "vw": 3, "vr": 2, "vx": 2, "oq": 3, "mh": 1, "ri": 1, "fr": 5,
+          "bu": 1, "bm": 1, "bl": 1, "wh": 1, "wl": 1}
     return {k: round(v, nd[k]) for k, v in out.items()}
 
 
