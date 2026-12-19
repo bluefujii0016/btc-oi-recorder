@@ -34,6 +34,7 @@ v1からの変更点(重要):
 import os
 import sys
 import json
+import math
 import time
 from datetime import datetime, timezone, timedelta
 
@@ -821,6 +822,33 @@ def notify_discord(record):
     resp.raise_for_status()
 
 
+def levels_for_dot2(record):
+    """2点目の通知に添える節目: 上下の1,000ドル刻みのキリ番と、直近24時間（15分足96本）の高値・安値。
+    判断のための情報だけで、判定はしない。読めないときは None を返す。"""
+    try:
+        price = float(record["close"])
+        t_now = record["t"]
+        hi, lo = float(record.get("high", price)), float(record.get("low", price))
+        if os.path.exists(LOG_PATH):
+            with open(LOG_PATH, "r", encoding="utf-8") as f:
+                lines = f.readlines()[-400:]
+            for line in lines:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if t_now - 96 * BAR_SECONDS < r.get("t", 0) <= t_now and r.get("high") and r.get("low"):
+                    hi, lo = max(hi, float(r["high"])), min(lo, float(r["low"]))
+        up_round = (math.floor(price / 1000) + 1) * 1000
+        dn_round = math.ceil(price / 1000) * 1000 - 1000
+        pct = lambda x: (x / price - 1) * 100
+        return (f"キリ番: 上 {up_round:,.0f}({pct(up_round):+.2f}%) / 下 {dn_round:,.0f}({pct(dn_round):+.2f}%)\n"
+                f"24時間: 高値 {hi:,.1f}({pct(hi):+.2f}%) / 安値 {lo:,.1f}({pct(lo):+.2f}%)\n")
+    except Exception as e:  # 節目が出せなくても通知は送る
+        print(f"2点目の節目を計算できませんでした: {e}", file=sys.stderr)
+        return None
+
+
 def notify_dot2(record):
     """転換後2本目の足が同じ向きで確定したときの通知(判断用)。
     判定やおすすめは付けず、状態と判断記録ページへのリンクだけを送る。"""
@@ -850,6 +878,7 @@ def notify_dot2(record):
         f"転換した足: {flip_jst} JST / 受付は5点目確定の前({deadline_jst} JST)まで\n"
         f"{h1_line}"
         f"価格: {record['close']:.1f} / SAR: {record['sar']:.1f}(距離{dist:.2f}%)\n"
+        f"{levels_for_dot2(record) or ''}"
         f"{lag_line}"
         f"{link}"
     )
