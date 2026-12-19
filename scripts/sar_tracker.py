@@ -855,7 +855,7 @@ CTX_KEYS = ("tq", "td", "oq", "vr", "vx", "mh", "ri", "vw", "ls", "fr", "rp", "b
 CTX_LOG_PATH = "data/dot2_context.jsonl"
 
 
-def dot2_context(record, flip_t):
+def dot2_context(record, flip_t, levels=None):
     """2点目の時点の地合いの数値（生の値）を取り、data/dot2_context.jsonl に1行残す。失敗しても通知は送る。"""
     try:
         from market_context import market_context
@@ -865,7 +865,7 @@ def dot2_context(record, flip_t):
         return {}
     try:
         row = {"flip_t": flip_t, "side": "L" if record["trend"] == "up" else "S", "dot2_t": record["t"],
-               "close": record["close"], "recorded_at": datetime.now(timezone.utc).isoformat(), **ctx}
+               "close": record["close"], "recorded_at": datetime.now(timezone.utc).isoformat(), **(levels or {}), **ctx}
         with open(CTX_LOG_PATH, "a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     except Exception as e:
@@ -915,7 +915,7 @@ def notify_dot2(record):
             ("h", {"up": "u", "down": "d"}.get(tr1h, ""))]
     lv = levels_for_dot2(record, as_dict=True) or {}
     info += [(k, lv[k]) for k in ("ru", "rd", "hi", "lo") if k in lv]
-    ctx = dot2_context(record, flip_t)
+    ctx = dot2_context(record, flip_t, lv)
     info += [(k, ctx[k]) for k in CTX_KEYS if k in ctx]
     tail = "".join(f"_{k}{v}" for k, v in info if v not in ("", None))
     link = f"判断を記録: {DECISION_PAGE_URL}#f{flip_t}-{'L' if up else 'S'}{tail}\n" if DECISION_PAGE_URL else ""
