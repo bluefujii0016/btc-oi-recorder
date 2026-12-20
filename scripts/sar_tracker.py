@@ -934,7 +934,8 @@ def notify_dot2(record):
     up = record["trend"] == "up"
     flip_t = record["t"] - BAR_SECONDS  # 転換した足(1点目)の開始時刻
     jst = timezone(timedelta(hours=9))
-    flip_jst = datetime.fromtimestamp(flip_t, tz=jst).strftime("%m/%d %H:%M")
+    flip_jst = datetime.fromtimestamp(flip_t, tz=jst).strftime("%H:%M")
+    first_jst = datetime.fromtimestamp(flip_t + BAR_SECONDS, tz=jst).strftime("%m/%d %H:%M")  # 1点目の確定（転換した足が閉じた時刻）
     deadline_jst = datetime.fromtimestamp(flip_t + 5 * BAR_SECONDS, tz=jst).strftime("%H:%M")
     now_ts = datetime.now(timezone.utc).timestamp()
     if now_ts >= flip_t + 5 * BAR_SECONDS:
@@ -957,8 +958,8 @@ def notify_dot2(record):
     link = f"判断を記録: {DECISION_PAGE_URL}#f{flip_t}-{'L' if up else 'S'}{tail}\n" if DECISION_PAGE_URL else ""
     lag_line = f"⚠️ 通知が{lag_min:.0f}分遅れています\n" if lag_min >= 5 else ""
     content = (
-        f"**SAR 2点目確定({'上昇' if up else '下落'})**\n"
-        f"転換した足: {flip_jst} JST / 受付は5点目確定の前({deadline_jst} JST)まで\n"
+        f"**SAR 2点目確定({'上昇転換' if up else '下落転換'})**\n"
+        f"1点目確定: {first_jst} JST(足は{flip_jst}〜) / 受付は5点目確定の前({deadline_jst} JST)まで\n"
         f"{h1_line}"
         f"価格: {record['close']:.1f} / SAR: {record['sar']:.1f}(距離{dist:.2f}%)\n"
         f"{levels_for_dot2(record) or ''}"
