@@ -1,7 +1,7 @@
 name: HelloTrade book recorder (15m)
 
 # HelloTradeの公開マーケットデータ（板・約定・マーク価格・1分足）を読んで残す。
-# 読むだけで、認証・発注・口座への操作はしない。トレコン（〜2027-01-07）が終わったら止まる。
+# 読むだけで、認証・発注・口座への操作はしない。トレコン（〜2027-01-08 8:59 JST）が終わり、最後の結果が埋まるまで記録して止まる（UTCの2027-01-09から何もしない）。
 # 取引所ごとの読み方は scripts/book_recorder/ に分けてあるので、MEXC用はreaderを1つ足して別のworkflowにする。
 
 on:
@@ -31,7 +31,7 @@ jobs:
         run: pip install websocket-client
 
       - name: Record public market data
-        run: python scripts/record_books.py --exchange hellotrade --symbols BTC,ETH --seconds 60 --until 2027-01-08
+        run: python scripts/record_books.py --exchange hellotrade --symbols BTC,ETH --seconds 60 --until 2027-01-09
 
       - name: Commit
         if: always()

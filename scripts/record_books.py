@@ -1,7 +1,7 @@
 """取引所の公開データを読んで data/books/<取引所>/ に残す（15分ごとに Actions から実行）。
 
 読むだけ。発注・認証・口座への操作はしない。
-  python scripts/record_books.py --exchange hellotrade --symbols BTC,ETH --seconds 60 --until 2027-01-08
+  python scripts/record_books.py --exchange hellotrade --symbols BTC,ETH --seconds 60 --until 2027-01-09
 
 保存するもの（日付は UTC）:
   <日付>/book_summary.jsonl  板1枚ごとのスプレッドと厚さ（中値から0.1/0.5/1%）、マーク・直近価格とのずれ
