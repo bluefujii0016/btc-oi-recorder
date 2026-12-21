@@ -890,6 +890,9 @@ def _b36(n, width, signed=False):
     return out
 
 
+RANK_KEYS = ("r_tq", "r_vr", "r_vx", "r_oq", "r_fr", "r_ls", "r_td")
+
+
 def pack_link(record, tr1h, lv, ctx):
     """記録ページに渡す値を c1 で始まる1つの符号にする（並びと幅はページ側の unpackLink と同じ）。
     価格は整数ドル、他の価格は価格との差、％は100倍、比は100倍、FRは10万倍。"""
@@ -908,7 +911,9 @@ def pack_link(record, tr1h, lv, ctx):
         _b36(g("mh"), 3, True), _b36(g("ri"), 2), _b36(g("rp"), 2), _b36(sc("ls", 100), 2), _b36(sc("fr", 100000), 3, True),
         {"up": "u", "down": "d"}.get(tr1h, "n"),
     ]
-    return "c1" + "".join(parts)
+    # 直近30日の中での順位（0〜1を1000倍、2桁）。c2 は c1 の並びの後ろにこの7つを足したもの
+    parts += [_b36(None if g(k) is None else float(g(k)) * 1000, 2) for k in RANK_KEYS]
+    return "c2" + "".join(parts)
 
 
 def context_line(ctx):

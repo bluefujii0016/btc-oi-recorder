@@ -8,7 +8,11 @@ Coinalyze の Binance BTCUSDT無期限（BTCUSDT_PERP.A）から、転換後2本
   fr: 直近のファンディング（Coinalyzeの値そのまま）   ls: ロング/ショート比率（sar_tracker と同じ取得）
   bu/bm/bl: 4時間足ボリンジャーバンド(20, 2σ)の上限/中心/下限（確定した4時間足）   wh/wl: 7日の高値/安値
 取れなかった値は入れない（推定で埋めない）。
+r_* は直近30日の中での順位（下の rank_series）。
 """
+import csv
+import json
+import os
 import sys
 import time
 
@@ -110,14 +114,164 @@ def from_bars(b15, b4h, oi15, fund, t_end):
     return {k: round(v, nd[k]) for k, v in out.items()}
 
 
+# ---- 直近30日の中での順位（生の値。判定はしない） ----
+# r_tq: |4時間の価格変化|  r_vr: 出来高比  r_vx: 値幅比  r_oq: |4時間のOI変化|  r_fr: ファンディング
+# r_ls: ロング/ショート比率  r_td: |24時間の価格変化|
+# それぞれ、2点目の足を含む直近30日（15分足2,880本）の同じ値の中での順位（0〜1、同じ値は平均の順位）。
+# 窓の半分（1,440本）に満たないときは入れない。
+RANK_DAYS = 30
+RANK_N = RANK_DAYS * 96
+RANK_MIN = RANK_N // 2
+RAW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "liqzone", "raw")
+LOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "sar_log.jsonl")
+
+
+def _read_raw(kind, t0, t1):
+    """data/liqzone/raw/<kind>/YYYY-MM-DD.csv の [t0, t1) の行。同じ t は後の行を使う。"""
+    rows = {}
+    d = t0 - t0 % 86400
+    while d < t1:
+        p = os.path.join(RAW_DIR, kind, time.strftime("%Y-%m-%d", time.gmtime(d)) + ".csv")
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    try:
+                        t = int(r["t"])
+                    except (KeyError, ValueError):
+                        continue
+                    if t0 <= t < t1:
+                        rows[t] = r
+        d += 86400
+    return rows
+
+
+def _ls_log(t0, t1):
+    out = {}
+    if not os.path.exists(LOG_PATH):
+        return out
+    with open(LOG_PATH, encoding="utf-8") as f:
+        for line in f:
+            if '"ls_ratio"' not in line:
+                continue
+            try:
+                o = json.loads(line)
+            except ValueError:
+                continue
+            t, v = o.get("t"), o.get("ls_ratio")
+            if v is not None and t is not None and t0 <= int(t) < t1:
+                out[int(t)] = float(v)
+    return out
+
+
+def pct_rank(vals, x):
+    """vals（x を含む）の中での x の順位を 0〜1 で。同じ値は平均の順位（pandas の rank(pct=True) と同じ）。"""
+    lt = sum(1 for v in vals if v < x)
+    eq = sum(1 for v in vals if v == x)
+    return (lt + (eq + 1) / 2) / len(vals)
+
+
+def rank_series(t_end, b15_recent, oi15_recent, fund, ls_now=None):
+    """2点目の足（t_end - 900 に始まる足）までの15分足の系列を作り、順位を返す。
+    過去分はこのリポジトリの data/liqzone/raw（Coinalyze の5分足）、直近は取得した15分足で上書きする。"""
+    last = t_end - BAR
+    first = last - (RANK_N + 16 * 7 + 8) * BAR
+    o5 = _read_raw("ohlcv_5m", first, t_end)
+    i5 = _read_raw("oi_5m", first, t_end)
+    bars, oi = {}, {}
+    grp = {}
+    for t, r in o5.items():
+        grp.setdefault(t - t % BAR, []).append((t, r))
+    for b, xs in grp.items():
+        if len(xs) != 3:
+            continue
+        xs.sort()
+        try:
+            bars[b] = {"h": max(float(r["h"]) for _, r in xs), "l": min(float(r["l"]) for _, r in xs),
+                       "c": float(xs[-1][1]["c"]), "v": sum(float(r["vol_btc"]) for _, r in xs)}
+        except (KeyError, ValueError):
+            continue
+    ogrp = {}
+    for t, r in i5.items():
+        ogrp.setdefault(t - t % BAR, []).append((t, r))
+    for b, xs in ogrp.items():
+        xs.sort()
+        try:
+            if b in bars:
+                oi[b] = float(xs[-1][1]["oi_btc"]) * bars[b]["c"]  # ドル建て（取得した15分足のOIもドル建て）
+        except (KeyError, ValueError):
+            continue
+    for x in b15_recent:
+        t = int(x["t"])
+        if first <= t <= last:
+            bars[t] = {"h": float(x["h"]), "l": float(x["l"]), "c": float(x["c"]), "v": float(x.get("v") or 0)}
+    for x in oi15_recent:
+        t = int(x["t"])
+        if first <= t <= last:
+            oi[t] = float(x["c"])
+    ls = _ls_log(first, t_end)
+    if ls_now is not None:
+        ls[last] = float(ls_now)
+    fts = [(int(x["t"]), float(x["c"])) for x in fund]
+    ts = list(range(first, last + BAR, BAR))
+    n = len(ts)
+    B = [bars.get(t) for t in ts]
+    O = [oi.get(t) for t in ts]
+
+    def chg(arr, i, k):
+        if i - k < 0 or arr[i] is None or arr[i - k] is None or arr[i - k] == 0:
+            return None
+        return (arr[i] / arr[i - k] - 1) * 100
+    C = [b["c"] if b else None for b in B]
+    v16, r16 = [None] * n, [None] * n
+    for i in range(15, n):
+        w = B[i - 15:i + 1]
+        if all(w):
+            v16[i] = sum(b["v"] for b in w)
+            r16[i] = max(b["h"] for b in w) - min(b["l"] for b in w)
+
+    def ratio(arr, i):
+        if arr[i] is None or i - 96 < 0:
+            return None
+        prev = [arr[i - 16 * k] for k in range(1, 7)]
+        if any(p is None for p in prev) or sum(prev) <= 0:
+            return None
+        return arr[i] / (sum(prev) / 6)
+    fi, fcur = 0, None
+    feat = {k: [None] * n for k in ("tq", "vr", "vx", "oq", "fr", "ls", "td")}
+    for i, t in enumerate(ts):
+        te = t + BAR
+        while fi < len(fts) and fts[fi][0] <= te:
+            fcur = fts[fi][1]
+            fi += 1
+        x = chg(C, i, 16)
+        feat["tq"][i] = abs(x) if x is not None else None
+        x = chg(C, i, 96)
+        feat["td"][i] = abs(x) if x is not None else None
+        feat["vr"][i] = ratio(v16, i)
+        feat["vx"][i] = ratio(r16, i)
+        x = chg(O, i, 16)
+        feat["oq"][i] = abs(x) if x is not None else None
+        feat["fr"][i] = fcur
+        feat["ls"][i] = ls.get(t)
+    out = {}
+    for k, arr in feat.items():
+        x = arr[-1]
+        if x is None:
+            continue
+        w = [v for v in arr[-RANK_N:] if v is not None]
+        if len(w) >= RANK_MIN:
+            out["r_" + k] = round(pct_rank(w, x), 3)
+    return out
+
+
 def market_context(dot2_bar_t, api_key, ls_ratio=None):
     """dot2_bar_t は2点目の足の開始時刻。失敗した項目は入れずに返す。"""
     t_end = dot2_bar_t + BAR
     got = {}
     for key, args in (("b15", ("ohlcv-history", "15min", t_end - 8 * 86400 - 3600)),
                       ("b4h", ("ohlcv-history", "4hour", t_end - 45 * 86400)),
-                      ("oi15", ("open-interest-history", "15min", t_end - 6 * 3600, {"convert_to_usd": "true"})),
-                      ("fund", ("funding-rate-history", "1hour", t_end - 2 * 86400))):
+                      ("oi15", ("open-interest-history", "15min", t_end - 8 * 86400, {"convert_to_usd": "true"})),
+                      ("fund", ("funding-rate-history", "1hour", t_end - (RANK_DAYS + 3) * 86400))):
         try:
             path, iv, frm = args[:3]
             got[key] = _hist(path, api_key, iv, frm, t_end, args[3] if len(args) > 3 else None)
@@ -128,6 +282,10 @@ def market_context(dot2_bar_t, api_key, ls_ratio=None):
     out = from_bars(got["b15"], got["b4h"], got["oi15"], got["fund"], t_end)
     if ls_ratio is not None:
         out["ls"] = round(float(ls_ratio), 4)
+    try:
+        out.update(rank_series(t_end, got["b15"], got["oi15"], got["fund"], ls_ratio))
+    except Exception as e:  # 順位が出せなくても他は出す
+        print(f"順位を出せませんでした(処理は継続): {e}", file=sys.stderr)
     return out
 
 
