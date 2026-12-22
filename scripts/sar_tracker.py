@@ -913,7 +913,9 @@ def pack_link(record, tr1h, lv, ctx):
     ]
     # 直近30日の中での順位（0〜1を1000倍、2桁）。c2 は c1 の並びの後ろにこの7つを足したもの
     parts += [_b36(None if g(k) is None else float(g(k)) * 1000, 2) for k in RANK_KEYS]
-    return "c2" + "".join(parts)
+    # c3 は c2 の後ろに、15分足と1時間足の200MA（価格との差、3桁）を足したもの
+    parts += [_b36(d(g("ma15")), 3, True), _b36(d(g("ma1h")), 3, True)]
+    return "c3" + "".join(parts)
 
 
 def context_line(ctx):

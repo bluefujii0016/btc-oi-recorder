@@ -264,6 +264,39 @@ def rank_series(t_end, b15_recent, oi15_recent, fund, ls_now=None):
     return out
 
 
+def ma200(t_end, b15_recent):
+    """t_end までに閉じた足の終値で、15分足と1時間足の200本単純移動平均。
+    過去分は data/liqzone/raw の5分足、直近は取得した15分足で上書きする。200本そろわない時間足は入れない。"""
+    first = t_end - 200 * 3600 - 2 * 3600
+    o5 = _read_raw("ohlcv_5m", first, t_end)
+    c5 = {}
+    for t, r in o5.items():
+        try:
+            c5[t] = float(r["c"])
+        except (KeyError, ValueError):
+            continue
+    # 15分足の終値 = その15分の最後の5分足の終値（3本そろった足だけ）
+    c15 = {}
+    for b in range(first - first % BAR, t_end, BAR):
+        if all((b + k * 300) in c5 for k in range(3)):
+            c15[b] = c5[b + 600]
+    for x in b15_recent:
+        t = int(x["t"])
+        if first <= t and t + BAR <= t_end:
+            c15[t] = float(x["c"])
+    out = {}
+    last15 = t_end - BAR
+    xs = [c15.get(last15 - k * BAR) for k in range(200)]
+    if all(v is not None for v in xs):
+        out["ma15"] = round(sum(xs) / 200, 1)
+    # 1時間足の終値 = その1時間の最後の15分足の終値。t_end までに閉じた1時間足だけ
+    last1h = t_end - t_end % 3600 - 3600
+    xs = [c15.get(last1h - k * 3600 + 3 * BAR) for k in range(200)]
+    if all(v is not None for v in xs):
+        out["ma1h"] = round(sum(xs) / 200, 1)
+    return out
+
+
 def market_context(dot2_bar_t, api_key, ls_ratio=None):
     """dot2_bar_t は2点目の足の開始時刻。失敗した項目は入れずに返す。"""
     t_end = dot2_bar_t + BAR
@@ -286,6 +319,10 @@ def market_context(dot2_bar_t, api_key, ls_ratio=None):
         out.update(rank_series(t_end, got["b15"], got["oi15"], got["fund"], ls_ratio))
     except Exception as e:  # 順位が出せなくても他は出す
         print(f"順位を出せませんでした(処理は継続): {e}", file=sys.stderr)
+    try:
+        out.update(ma200(t_end, got["b15"]))
+    except Exception as e:  # 200MAが出せなくても他は出す
+        print(f"200MAを出せませんでした(処理は継続): {e}", file=sys.stderr)
     return out
 
 
