@@ -915,7 +915,9 @@ def pack_link(record, tr1h, lv, ctx):
     parts += [_b36(None if g(k) is None else float(g(k)) * 1000, 2) for k in RANK_KEYS]
     # c3 は c2 の後ろに、15分足と1時間足の200MA（価格との差、3桁）を足したもの
     parts += [_b36(d(g("ma15")), 3, True), _b36(d(g("ma1h")), 3, True)]
-    return "c3" + "".join(parts)
+    # c4 は c3 の後ろに、ローソク足の型（15分足・1時間足、candle_patterns.PATTERNS の順のビット、各2桁）を足したもの
+    parts += [_b36(g("pat15"), 2), _b36(g("pat1h"), 2)]
+    return "c4" + "".join(parts)
 
 
 def context_line(ctx):

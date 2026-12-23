@@ -297,6 +297,64 @@ def ma200(t_end, b15_recent):
     return out
 
 
+def candle_bars(t_end, b15_recent, n15=40, n1h=40):
+    """t_end までに閉じた15分足と1時間足（o,h,l,c）を古い順に返す。5分足は data/liqzone/raw、直近は取得した15分足で上書き。
+    途中が欠けていれば、欠けた所より後ろだけを返す。"""
+    first = t_end - (n1h + 2) * 3600
+    o5 = _read_raw("ohlcv_5m", first, t_end)
+    b5 = {}
+    for t, r in o5.items():
+        try:
+            b5[t] = {k: float(r[k]) for k in ("o", "h", "l", "c")}
+        except (KeyError, ValueError):
+            continue
+    def agg(xs):
+        return {"o": xs[0]["o"], "h": max(x["h"] for x in xs), "l": min(x["l"] for x in xs), "c": xs[-1]["c"]}
+    b15 = {}
+    for b in range(first - first % BAR, t_end - BAR + 1, BAR):
+        xs = [b5.get(b + k * 300) for k in range(3)]
+        if all(xs):
+            b15[b] = agg(xs)
+    for x in b15_recent:
+        t = int(x["t"])
+        if first <= t and t + BAR <= t_end:
+            try:
+                b15[t] = {k: float(x[k]) for k in ("o", "h", "l", "c")}
+            except (KeyError, ValueError):
+                pass
+    def run(ts, src):  # ts は新しい順。新しい方から欠けるまで取り、古い順にして返す
+        out = []
+        for t in ts:
+            if t not in src:
+                break
+            out.append(src[t])
+        return list(reversed(out))
+    last15 = t_end - BAR
+    s15 = run([last15 - k * BAR for k in range(n15)], b15)
+    b1h = {}
+    last1h = t_end - t_end % 3600 - 3600
+    for k in range(n1h):
+        h0 = last1h - k * 3600
+        xs = [b15.get(h0 + j * BAR) for j in range(4)]
+        if all(xs):
+            b1h[h0] = agg(xs)
+    s1h = run([last1h - k * 3600 for k in range(n1h)], b1h)
+    return s15, s1h
+
+
+def candle_context(t_end, b15_recent):
+    """ローソク足の型（記録用、candle_patterns の定義）。pat15/pat1h は見つかった型のビット、20本未満なら入れない。
+    あとで確かめられるよう、最後の5本の足も残す（通知のリンクには入れない）。"""
+    import candle_patterns as cp
+    s15, s1h = candle_bars(t_end, b15_recent)
+    out = {"pat_version": cp.VERSION}
+    for key, bars in (("15", s15), ("1h", s1h)):
+        if len(bars) >= 20:
+            out["pat" + key] = cp.mask(cp.detect(bars))
+            out["bars" + key + "_last5"] = [[round(b[k], 1) for k in ("o", "h", "l", "c")] for b in bars[-5:]]
+    return out
+
+
 def market_context(dot2_bar_t, api_key, ls_ratio=None):
     """dot2_bar_t は2点目の足の開始時刻。失敗した項目は入れずに返す。"""
     t_end = dot2_bar_t + BAR
@@ -323,6 +381,10 @@ def market_context(dot2_bar_t, api_key, ls_ratio=None):
         out.update(ma200(t_end, got["b15"]))
     except Exception as e:  # 200MAが出せなくても他は出す
         print(f"200MAを出せませんでした(処理は継続): {e}", file=sys.stderr)
+    try:
+        out.update(candle_context(t_end, got["b15"]))
+    except Exception as e:  # 型が出せなくても他は出す
+        print(f"ローソク足の型を出せませんでした(処理は継続): {e}", file=sys.stderr)
     return out
 
 
