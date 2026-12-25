@@ -1,15 +1,15 @@
 {
- "run_at": "2026-12-25T19:19:30+00:00",
+ "run_at": "2026-12-25T23:30:09+00:00",
  "exchange": "hellotrade",
  "symbols": [
   "BTC",
   "ETH"
  ],
- "books": 65,
- "tickers": 121,
- "trades_read": 1003,
+ "books": 31,
+ "tickers": 126,
+ "trades_read": 1004,
  "candles_read": 58,
  "errors": [],
  "auth_required": false,
- "trades_new": 1002
+ "trades_new": 924
 }
