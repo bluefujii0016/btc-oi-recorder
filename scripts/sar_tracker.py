@@ -864,6 +864,12 @@ def dot2_context(record, flip_t, levels=None):
         print(f"地合いの数値を出せませんでした(処理は継続): {e}", file=sys.stderr)
         return {}
     try:
+        # 前後6時間の予定（Deribitの満期・米国の重要指標）と Polymarket の関連マーケット（記録用）
+        from event_context import event_context
+        ctx.update(event_context(record["t"] + BAR_SECONDS))
+    except Exception as e:
+        print(f"予定・Polymarketを取れませんでした(処理は継続): {e}", file=sys.stderr)
+    try:
         row = {"flip_t": flip_t, "side": "L" if record["trend"] == "up" else "S", "dot2_t": record["t"],
                "close": record["close"], "recorded_at": datetime.now(timezone.utc).isoformat(), **(levels or {}), **ctx}
         with open(CTX_LOG_PATH, "a", encoding="utf-8") as f:
@@ -919,7 +925,12 @@ def pack_link(record, tr1h, lv, ctx):
     parts += [_b36(g("pat15"), 2), _b36(g("pat1h"), 2)]
     # c5 は c4 の後ろに、チャートの形（15分足96本、chart_shapes.PATTERNS の順のビット、2桁）を足したもの
     parts += [_b36(g("shp"), 2)]
-    return "c5" + "".join(parts)
+    # c6 は c5 の後ろに、2点目の時刻に近い予定2つ（種類1文字 w/m/q/u と、2点目からの分、符号付き3桁）を足したもの
+    evs = (ctx.get("events") or [])[:2]
+    for k in range(2):
+        e = evs[k] if k < len(evs) else None
+        parts += [(e["kind"] + _b36(e["min"], 3, True)) if e else "----"]
+    return "c6" + "".join(parts)
 
 
 def context_line(ctx):
@@ -934,6 +945,14 @@ def context_line(ctx):
     if "fr" in ctx: parts.append(f"FR {ctx['fr']:+.4f}")
     if "rp" in ctx: parts.append(f"7日位置 {ctx['rp']:.0f}%")
     return "地合い: " + " / ".join(parts) + "\n"
+
+
+def _event_lines(ctx):
+    try:
+        from event_context import lines
+        return lines(ctx)
+    except Exception:
+        return ""
 
 
 def notify_dot2(record):
@@ -975,6 +994,7 @@ def notify_dot2(record):
         f"価格: {record['close']:.1f} / SAR: {record['sar']:.1f}(距離{dist:.2f}%)\n"
         f"{levels_for_dot2(record) or ''}"
         f"{context_line(ctx)}"
+        f"{_event_lines(ctx)}"
         f"{lag_line}"
         f"{link}"
     )
