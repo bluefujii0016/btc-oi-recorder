@@ -917,7 +917,9 @@ def pack_link(record, tr1h, lv, ctx):
     parts += [_b36(d(g("ma15")), 3, True), _b36(d(g("ma1h")), 3, True)]
     # c4 は c3 の後ろに、ローソク足の型（15分足・1時間足、candle_patterns.PATTERNS の順のビット、各2桁）を足したもの
     parts += [_b36(g("pat15"), 2), _b36(g("pat1h"), 2)]
-    return "c4" + "".join(parts)
+    # c5 は c4 の後ろに、チャートの形（15分足96本、chart_shapes.PATTERNS の順のビット、2桁）を足したもの
+    parts += [_b36(g("shp"), 2)]
+    return "c5" + "".join(parts)
 
 
 def context_line(ctx):

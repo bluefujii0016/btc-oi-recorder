@@ -300,7 +300,7 @@ def ma200(t_end, b15_recent):
 def candle_bars(t_end, b15_recent, n15=40, n1h=40):
     """t_end までに閉じた15分足と1時間足（o,h,l,c）を古い順に返す。5分足は data/liqzone/raw、直近は取得した15分足で上書き。
     途中が欠けていれば、欠けた所より後ろだけを返す。"""
-    first = t_end - (n1h + 2) * 3600
+    first = t_end - max((n1h + 2) * 3600, (n15 + 4) * BAR)
     o5 = _read_raw("ohlcv_5m", first, t_end)
     b5 = {}
     for t, r in o5.items():
@@ -346,12 +346,17 @@ def candle_context(t_end, b15_recent):
     """ローソク足の型（記録用、candle_patterns の定義）。pat15/pat1h は見つかった型のビット、20本未満なら入れない。
     あとで確かめられるよう、最後の5本の足も残す（通知のリンクには入れない）。"""
     import candle_patterns as cp
-    s15, s1h = candle_bars(t_end, b15_recent)
+    import chart_shapes as cs
+    s15, s1h = candle_bars(t_end, b15_recent, n15=cs.N)
     out = {"pat_version": cp.VERSION}
     for key, bars in (("15", s15), ("1h", s1h)):
         if len(bars) >= 20:
             out["pat" + key] = cp.mask(cp.detect(bars))
             out["bars" + key + "_last5"] = [[round(b[k], 1) for k in ("o", "h", "l", "c")] for b in bars[-5:]]
+    # チャートの形（直近96本の15分足の山と谷、chart_shapes の定義）。96本そろわなければ入れない
+    if len(s15) >= cs.N:
+        out["shp"] = cs.mask(cs.detect(s15))
+        out["shp_version"] = cs.VERSION
     return out
 
 
