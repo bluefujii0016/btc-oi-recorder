@@ -164,5 +164,5 @@ def lines(ctx):
         out.append(f"予定: {hm} JST {e['title']}（{rel}）")
     for m in (ctx.get("pm") or [])[:3]:
         d1 = "" if m.get("d1") is None else f"、24h {m['d1']:+.1f}pt"
-        out.append(f"Polymarket: {m['q'][:60]} → {m['out']} {m['p']:.0f}%{d1}")
+        out.append(f"Polymarket: {m['q'][:60]} → {m['out']} {m['p']:.1f}%{d1}")
     return "".join(x + "\n" for x in out)
