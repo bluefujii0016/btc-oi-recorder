@@ -50,3 +50,18 @@ jobs:
             echo "push失敗、再試行します ($i/3)"
             sleep 5
           done
+
+  # Hyperliquidの建玉記録（hl_positions.yml）を同じ15分ごとに起動する（2026-12-26、Yuukiさん了承）。
+  # GitHubの定期実行はこのリポジトリでは数時間に1回しか動かないため、
+  # cron-job.orgから確実に起動されるこのworkflowに相乗りする。上のSAR追跡とは独立していて、失敗しても影響しない。
+  kick-hl-positions:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Start Hyperliquid positions recorder
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run hl_positions.yml --repo "${{ github.repository }}" --ref main
