@@ -1,0 +1,44 @@
+name: Hyperliquid positions recorder (15m)
+
+# Hyperliquidの公開データ（リーダーボードとアドレスごとの建玉）を読んで、
+# 「上手い人の群」と「みんなの群」のBTC無期限先物の向きを15分ごとに残す。
+# 読むだけで、認証・発注・口座への操作はしない。中身は scripts/hl_positions.py と data/hl_positions/README.md。
+
+on:
+  schedule:
+    - cron: "8,23,38,53 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: hl-positions
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Record positions
+        run: python scripts/hl_positions.py record
+
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "hl-positions-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/hl_positions/ || true
+          git diff --cached --quiet || git commit -m "hl positions: $(date -u +'%Y-%m-%d %H:%M') UTC [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && break
+            echo "push失敗、再試行します ($i/3)"
+            sleep 5
+          done
