@@ -280,7 +280,7 @@ def fmt(x):
     if x is None:
         return ""
     if isinstance(x, float):
-        return f"{x:.6g}"
+        return f"{x:.10g}"
     return str(x)
 
 
