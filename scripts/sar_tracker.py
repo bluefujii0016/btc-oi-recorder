@@ -853,6 +853,34 @@ def levels_for_dot2(record, as_dict=False):
 
 CTX_KEYS = ("tq", "td", "oq", "vr", "vx", "mh", "ri", "vw", "ls", "fr", "rp", "bu", "bm", "bl", "wh", "wl")
 CTX_LOG_PATH = "data/dot2_context.jsonl"
+HL_SUMMARY_PATH = "data/hl_positions/summary.csv"
+
+
+def hl_snapshot(t_end):
+    """Hyperliquid 2群のBTC建玉の向き（data/hl_positions/summary.csv）の、t_end までで最新の1行（2026-12-27追加）。
+    表示と記録だけに使い、判定には使わない。s=上手い人の群、c=みんなの群。列の意味は data/hl_positions/README.md"""
+    import csv
+    if not os.path.exists(HL_SUMMARY_PATH):
+        return {}
+    last = None
+    with open(HL_SUMMARY_PATH, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            try:
+                if int(r["t"]) <= t_end:
+                    last = r
+            except (KeyError, ValueError):
+                continue
+    if not last:
+        return {}
+    num = lambda k: None if last.get(k) in (None, "") else float(last[k])
+    out = {"hl_t": int(last["t"]), "hl_cohort": last.get("cohort_id")}
+    for g in ("s", "c"):
+        out[f"hl_{g}_long"] = num(f"{g}_n_long")
+        out[f"hl_{g}_short"] = num(f"{g}_n_short")
+        out[f"hl_{g}_usd_net"] = num(f"{g}_usd_net")
+        out[f"hl_{g}_exp_mean"] = num(f"{g}_exp_mean")
+        out[f"hl_{g}_exp_median"] = num(f"{g}_exp_median")
+    return out
 
 
 def dot2_context(record, flip_t, levels=None):
@@ -869,6 +897,10 @@ def dot2_context(record, flip_t, levels=None):
         ctx.update(event_context(record["t"] + BAR_SECONDS))
     except Exception as e:
         print(f"予定・Polymarketを取れませんでした(処理は継続): {e}", file=sys.stderr)
+    try:
+        ctx.update(hl_snapshot(record["t"] + BAR_SECONDS))
+    except Exception as e:
+        print(f"Hyperliquidの建玉を読めませんでした(処理は継続): {e}", file=sys.stderr)
     try:
         # レンジ内の位置（2026-12-27）: 2点目の終値が直近24時間（15分足96本）の高安のどこにあるか。0%=安値、100%=高値。
         # 7日（672本）の位置は market_context の rp。どちらも2点目の足までのデータだけで出す
@@ -938,7 +970,15 @@ def pack_link(record, tr1h, lv, ctx):
     for k in range(2):
         e = evs[k] if k < len(evs) else None
         parts += [(e["kind"] + _b36(e["min"], 3, True)) if e else "----"]
-    return "c6" + "".join(parts)
+    # c7 は c6 の後ろに、Hyperliquid 2群の建玉（2026-12-27）: 2点目の確定からの古さ（分、2桁）、
+    # 上手い人の群・みんなの群それぞれのロング人数・ショート人数（各2桁）、名目額の向き×100（符号付き2桁）、1人あたりの傾きの平均×10（符号付き2桁）
+    t_end = record["t"] + BAR_SECONDS
+    hl_age = None if g("hl_t") is None else max(0, (t_end - g("hl_t")) / 60)
+    parts += [_b36(None if hl_age is None else min(hl_age, 36 ** 2 - 1), 2)]
+    for grp in ("s", "c"):
+        parts += [_b36(g(f"hl_{grp}_long"), 2), _b36(g(f"hl_{grp}_short"), 2),
+                  _b36(sc(f"hl_{grp}_usd_net", 100), 2, True), _b36(sc(f"hl_{grp}_exp_mean", 10), 2, True)]
+    return "c7" + "".join(parts)
 
 
 def context_line(ctx):
@@ -956,7 +996,23 @@ def context_line(ctx):
     if "rp24" in ctx: pos.append(f"24h {ctx['rp24']:.0f}%")
     if "rp" in ctx: pos.append(f"7日 {ctx['rp']:.0f}%")
     if pos: line += "レンジ内の位置(0%=安値・100%=高値): " + " / ".join(pos) + "\n"
+    line += hl_line(ctx)
     return line
+
+
+def hl_line(ctx):
+    """Hyperliquid 2群のBTC建玉の向きを1行に（表示だけ、判定には使わない）。"""
+    if ctx.get("hl_t") is None:
+        return ""
+    def grp(g, name):
+        l, sh, net = ctx.get(f"hl_{g}_long"), ctx.get(f"hl_{g}_short"), ctx.get(f"hl_{g}_usd_net")
+        if l is None or sh is None:
+            return f"{name} -"
+        return f"{name} L{l:.0f}/S{sh:.0f}" + (f"・金額{net*100:+.0f}%" if net is not None else "")
+    hm = datetime.fromtimestamp(ctx["hl_t"], timezone(timedelta(hours=9))).strftime("%H:%M")
+    age = (ctx.get("_now") or datetime.now(timezone.utc).timestamp()) - ctx["hl_t"]
+    stale = "（1時間以上前のデータ）" if age > 3600 + 900 else ""
+    return f"Hyperliquid建玉({hm}{stale}): {grp('s', '上手い人')} / {grp('c', 'みんな')}\n"
 
 
 def _event_lines(ctx):

@@ -7,7 +7,8 @@ import sys
 from datetime import datetime, timezone, timedelta
 
 JST = timezone(timedelta(hours=9))
-cols = ["flip_jst", "side", "close", "rp24", "rp7d", "pat15", "pat1h", "shp", "events", "pm"]
+HL = ["hl_t", "hl_s_long", "hl_s_short", "hl_s_usd_net", "hl_s_exp_mean", "hl_c_long", "hl_c_short", "hl_c_usd_net", "hl_c_exp_mean"]
+cols = ["flip_jst", "side", "close", "rp24", "rp7d", "pat15", "pat1h", "shp", "events", "pm"] + HL
 w = csv.writer(sys.stdout)
 w.writerow(cols)
 for line in open("data/dot2_context.jsonl", encoding="utf-8"):
@@ -18,4 +19,4 @@ for line in open("data/dot2_context.jsonl", encoding="utf-8"):
     pm = "|".join(f"{m.get('q')}={m.get('p')}%({m.get('d1')})" for m in r.get("pm") or [])
     w.writerow([datetime.fromtimestamp(r["flip_t"] + 900, JST).strftime("%Y-%m-%d %H:%M"), r.get("side"), r.get("close"),
                 r.get("rp24") if r.get("rp24") is not None else (round((r["close"] - r["lo"]) / (r["hi"] - r["lo"]) * 100, 1) if r.get("hi") and r.get("lo") and r["hi"] > r["lo"] else None), r.get("rp"),
-                r.get("pat15"), r.get("pat1h"), r.get("shp"), ev, pm])
+                r.get("pat15"), r.get("pat1h"), r.get("shp"), ev, pm] + [r.get(k) for k in HL])

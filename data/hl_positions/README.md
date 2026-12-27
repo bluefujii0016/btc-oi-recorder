@@ -45,3 +45,7 @@ curl -sL https://raw.githubusercontent.com/bluefujii0016/btc-oi-recorder/main/da
 - リーダーボードに載るアドレスだけから選んでいるので、「みんな」はHyperliquid全体の利用者そのものではない。
 - 1アドレスが複数の口座（サブアカウント）を使っている場合、それぞれ別に数える／見えない場合がある。
 - GitHub Actions の定期実行は遅れたり飛んだりすることがある。記録の時刻は `t` で確かめる。
+
+## 転換の通知との突き合わせ（2026-12-27）
+- 2点目の通知を出すとき、`summary.csv` の最新の行（2点目の確定までの行）を `data/dot2_context.jsonl` に `hl_t`・`hl_{s,c}_long`・`_short`・`_usd_net`・`_exp_mean`・`_exp_median` として残し、Discordの通知と記録ページにも出す（表示と記録だけ、判定には使わない）
+- 記録ページへは通知のリンク（c7）で、行の古さ（分）、各群のロング・ショート人数、名目額の向き、1人あたりの傾きの平均を渡す
