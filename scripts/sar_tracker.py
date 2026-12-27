@@ -870,6 +870,14 @@ def dot2_context(record, flip_t, levels=None):
     except Exception as e:
         print(f"予定・Polymarketを取れませんでした(処理は継続): {e}", file=sys.stderr)
     try:
+        # レンジ内の位置（2026-12-27）: 2点目の終値が直近24時間（15分足96本）の高安のどこにあるか。0%=安値、100%=高値。
+        # 7日（672本）の位置は market_context の rp。どちらも2点目の足までのデータだけで出す
+        hi, lo, c = (levels or {}).get("hi"), (levels or {}).get("lo"), float(record["close"])
+        if hi is not None and lo is not None and float(hi) > float(lo):
+            ctx["rp24"] = round((c - float(lo)) / (float(hi) - float(lo)) * 100, 1)
+    except Exception as e:
+        print(f"24時間の位置を出せませんでした(処理は継続): {e}", file=sys.stderr)
+    try:
         row = {"flip_t": flip_t, "side": "L" if record["trend"] == "up" else "S", "dot2_t": record["t"],
                "close": record["close"], "recorded_at": datetime.now(timezone.utc).isoformat(), **(levels or {}), **ctx}
         with open(CTX_LOG_PATH, "a", encoding="utf-8") as f:
@@ -943,8 +951,12 @@ def context_line(ctx):
     if "vr" in ctx: parts.append(f"出来高 {ctx['vr']:.2f}倍")
     if "ls" in ctx: parts.append(f"L/S {ctx['ls']:.2f}")
     if "fr" in ctx: parts.append(f"FR {ctx['fr']:+.4f}")
-    if "rp" in ctx: parts.append(f"7日位置 {ctx['rp']:.0f}%")
-    return "地合い: " + " / ".join(parts) + "\n"
+    line = "地合い: " + " / ".join(parts) + "\n"
+    pos = []
+    if "rp24" in ctx: pos.append(f"24h {ctx['rp24']:.0f}%")
+    if "rp" in ctx: pos.append(f"7日 {ctx['rp']:.0f}%")
+    if pos: line += "レンジ内の位置(0%=安値・100%=高値): " + " / ".join(pos) + "\n"
+    return line
 
 
 def _event_lines(ctx):
