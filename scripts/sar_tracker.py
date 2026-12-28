@@ -1020,7 +1020,11 @@ def hl_line(ctx):
         out = f"{name} L{l:.0f}/S{sh:.0f}" + (f"・金額{net*100:+.0f}%" if net is not None else "")
         nh, hs, hp = ctx.get(f"hl_{g}_n_hedge"), ctx.get(f"hl_{g}_hedge_short_usd"), ctx.get(f"hl_{g}_hedge_spot_usd")
         if nh is not None:
-            out += f"・ショート＋現物{nh:.0f}人" + (f"（ショート${hs/1e6:.1f}M/現物${hp/1e6:.1f}M）" if nh and hs is not None and hp is not None else "")
+            # 現物も持っている人のショートのうち、その人たちの現物で相殺される割合（Hyperliquid内の現物だけ）
+            if nh and hs and hp is not None:
+                out += f"・ショートの現物カバー{min(100, hp / hs * 100):.0f}%（{nh:.0f}人・現物${hp/1e6:.1f}M/ショート${hs/1e6:.1f}M）"
+            else:
+                out += "・ショートの現物カバー0%"
         return out
     hm = datetime.fromtimestamp(ctx["hl_t"], timezone(timedelta(hours=9))).strftime("%H:%M")
     age = (ctx.get("_now") or datetime.now(timezone.utc).timestamp()) - ctx["hl_t"]
