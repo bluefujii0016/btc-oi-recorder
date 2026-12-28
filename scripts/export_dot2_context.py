@@ -7,7 +7,7 @@ import sys
 from datetime import datetime, timezone, timedelta
 
 JST = timezone(timedelta(hours=9))
-HL = ["hl_t", "hl_s_long", "hl_s_short", "hl_s_usd_net", "hl_s_exp_mean", "hl_c_long", "hl_c_short", "hl_c_usd_net", "hl_c_exp_mean"] + [f"hl_{g}_{k}" for g in ("s", "c") for k in ("short_usd", "n_spot", "spot_usd", "n_hedge", "hedge_short_usd", "hedge_spot_usd", "usd_net_incl_spot")]
+HL = ["hl_t", "hl_s_long", "hl_s_short", "hl_s_usd_net", "hl_s_exp_mean", "hl_c_long", "hl_c_short", "hl_c_usd_net", "hl_c_exp_mean"] + [f"hl_{g}_{k}" for g in ("s", "c") for k in ("xh_n_long", "xh_n_short", "xh_usd_net", "xh_exp_mean", "xh_n_hedge", "xh_hedge_short_usd", "xh_hedge_spot_usd", "short_usd", "n_spot", "spot_usd", "n_hedge", "hedge_short_usd", "hedge_spot_usd", "usd_net_incl_spot")]
 cols = ["flip_jst", "side", "close", "rp24", "rp7d", "pat15", "pat1h", "shp", "events", "pm"] + HL
 w = csv.writer(sys.stdout)
 w.writerow(cols)

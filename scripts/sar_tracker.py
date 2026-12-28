@@ -882,6 +882,9 @@ def hl_snapshot(t_end):
         out[f"hl_{g}_exp_median"] = num(f"{g}_exp_median")
         # Hyperliquid内の現物BTC（2026-12-28 23:15 JSTから。それより前の行は空 → None）
         out[f"hl_{g}_short_usd"] = num(f"{g}_short_usd")
+        # ヘッジ除外版（2026-12-28 23:45 JSTから。現物がショート数量の80%以上のアドレスをその回だけ外した値）
+        for k in ("xh_n_long", "xh_n_short", "xh_usd_net", "xh_exp_mean", "xh_n_hedge", "xh_hedge_short_usd", "xh_hedge_spot_usd"):
+            out[f"hl_{g}_{k}"] = num(f"{g}_{k}")
         for k in ("n_spot", "spot_usd", "n_hedge", "hedge_short_usd", "hedge_spot_usd", "usd_net_incl_spot"):
             out[f"hl_{g}_{k}"] = num(f"{g}_{k}")
     return out
@@ -991,7 +994,13 @@ def pack_link(record, tr1h, lv, ctx):
     # c9 は c8 の後ろに、群ごとのショート全体の額（百万ドル×10、3桁）を足したもの（現物カバーの分母）
     for grp in ("s", "c"):
         parts += [_b36(sc(f"hl_{grp}_short_usd", 1e-5), 3)]
-    return "c9" + "".join(parts)
+    # ca（10番目）は c9 の後ろに、ヘッジ除外版（2026-12-28）: 群ごとにロング・ショート人数（各2桁）、名目額の向き×100・傾き平均×10（符号付き各2桁）、
+    # 外した件数（2桁）、外したショートの額（百万ドル×10、3桁）
+    for grp in ("s", "c"):
+        parts += [_b36(g(f"hl_{grp}_xh_n_long"), 2), _b36(g(f"hl_{grp}_xh_n_short"), 2),
+                  _b36(sc(f"hl_{grp}_xh_usd_net", 100), 2, True), _b36(sc(f"hl_{grp}_xh_exp_mean", 10), 2, True),
+                  _b36(g(f"hl_{grp}_xh_n_hedge"), 2), _b36(sc(f"hl_{grp}_xh_hedge_short_usd", 1e-5), 3)]
+    return "ca" + "".join(parts)
 
 
 def context_line(ctx):
@@ -1019,9 +1028,16 @@ def hl_line(ctx):
         return ""
     def grp(g, name):
         l, sh, net = ctx.get(f"hl_{g}_long"), ctx.get(f"hl_{g}_short"), ctx.get(f"hl_{g}_usd_net")
+        xl, xs, xnet = ctx.get(f"hl_{g}_xh_n_long"), ctx.get(f"hl_{g}_xh_n_short"), ctx.get(f"hl_{g}_xh_usd_net")
+        xhn, xhs = ctx.get(f"hl_{g}_xh_n_hedge"), ctx.get(f"hl_{g}_xh_hedge_short_usd")
+        if xl is not None and xs is not None:
+            # 23:45 JSTからはヘッジ除外版を主に出す（元の値は dot2_context に残る）
+            l, sh, net = xl, xs, xnet
         if l is None or sh is None:
             return f"{name} -"
         out = f"{name} L{l:.0f}/S{sh:.0f}" + (f"・金額{net*100:+.0f}%" if net is not None else "")
+        if xl is not None and xhn is not None:
+            out += f"（ヘッジ除外{xhn:.0f}件" + (f"・ショート${xhs/1e6:.1f}M" if xhn and xhs is not None else "") + "）"
         nh, hs, hp = ctx.get(f"hl_{g}_n_hedge"), ctx.get(f"hl_{g}_hedge_short_usd"), ctx.get(f"hl_{g}_hedge_spot_usd")
         st = ctx.get(f"hl_{g}_short_usd")
         if nh is not None:
