@@ -59,7 +59,11 @@ CRITERIA = {
     },
 }
 
-SLEEP_BETWEEN = 0.15  # clearinghouseState は重み2、1分1200まで。450件を約2〜3分に散らす
+SLEEP_BETWEEN = 0.1  # clearinghouseState・spotClearinghouseState は各重み2、1分1200まで。450件×2回を約4〜5分に散らす
+
+# 現物のBTCとして数えるトークン名（Hyperliquid内の現物残高。UBTC = Unit経由のBTC）
+SPOT_BTC_COINS = {"UBTC", "BTC", "WBTC"}
+SPOT_ADDED = "2026-12-28"  # この日の追加以降の行だけ現物の列が入る
 
 
 def now_utc():
@@ -241,6 +245,21 @@ def read_position(addr):
             "upnl": fnum(pos.get("unrealizedPnl")), "liq": fnum(pos.get("liquidationPx"), None)}
 
 
+SEEN_BTC_LIKE = set()  # 名前にBTCを含む現物トークン（数え漏れの確認用にログへ出す）
+
+
+def read_spot_btc(addr):
+    """Hyperliquid内の現物BTC残高（数量）。読めなければ例外。"""
+    st = http_json(INFO_URL, {"type": "spotClearinghouseState", "user": addr}, timeout=20)
+    tot = 0.0
+    for b in st.get("balances", []):
+        if "BTC" in str(b.get("coin", "")).upper():
+            SEEN_BTC_LIKE.add(str(b.get("coin")))
+        if str(b.get("coin", "")).upper() in SPOT_BTC_COINS:
+            tot += fnum(b.get("total"))
+    return tot
+
+
 def aggregate(results, mark):
     ok = [r for r in results if r is not None]
     longs = [r for r in ok if r["szi"] > 0]
@@ -259,6 +278,20 @@ def aggregate(results, mark):
             exps.append(max(-50.0, min(50.0, e)))
     exps.sort()
     med = exps[len(exps) // 2] if exps else None
+    # 現物（Hyperliquid内のBTC残高）。読めた件数だけで数える
+    sp = [r for r in ok if r.get("spot_btc") is not None]
+    spot_holders = [r for r in sp if r["spot_btc"] > 0]
+    spot_usd = sum(r["spot_btc"] for r in spot_holders) * mark
+    hedged = [r for r in spot_holders if r["szi"] < 0]
+    tot_incl = lu + su + spot_usd
+    spot = {
+        "spot_ok": len(sp), "n_spot": len(spot_holders),
+        "spot_btc": round(sum(r["spot_btc"] for r in spot_holders), 6), "spot_usd": round(spot_usd),
+        "n_hedge": len(hedged),
+        "hedge_short_usd": round(sum(usd(r) for r in hedged)),
+        "hedge_spot_usd": round(sum(r["spot_btc"] for r in hedged) * mark),
+        "usd_net_incl_spot": round((lu + spot_usd - su) / tot_incl, 4) if tot_incl else None,
+    }
     return {
         "n": len(results), "ok": len(ok), "n_btc": nl + ns, "n_long": nl, "n_short": ns,
         "head_net": round((nl - ns) / (nl + ns), 4) if nl + ns else None,
@@ -266,14 +299,36 @@ def aggregate(results, mark):
         "usd_net": round((lu - su) / (lu + su), 4) if lu + su else None,
         "exp_mean": round(sum(exps) / len(exps), 4) if exps else None,
         "exp_median": round(med, 4) if med is not None else None,
+        **spot,
     }
 
 
 SUMMARY_COLS = ["t", "t_iso", "cohort_id", "mark", "oi_btc", "funding", "elapsed_s"]
 AGG_KEYS = ["n", "ok", "n_btc", "n_long", "n_short", "head_net", "long_usd", "short_usd", "usd_net", "exp_mean", "exp_median"]
+# 2026-12-28 に足した現物の列（既存の列の後ろに足す。足す前の行は空）
+SPOT_KEYS = ["spot_ok", "n_spot", "spot_btc", "spot_usd", "n_hedge", "hedge_short_usd", "hedge_spot_usd", "usd_net_incl_spot"]
 for _p in ("s", "c"):
     SUMMARY_COLS += [f"{_p}_{k}" for k in AGG_KEYS]
-RAW_COLS = ["t", "g", "i", "ok", "av", "szi", "entry", "lev", "cross", "upnl", "liq"]
+for _p in ("s", "c"):
+    SUMMARY_COLS += [f"{_p}_{k}" for k in SPOT_KEYS]
+RAW_COLS = ["t", "g", "i", "ok", "av", "szi", "entry", "lev", "cross", "upnl", "liq", "spot_btc"]
+
+
+def ensure_header(path, cols):
+    """列を後ろに足したとき、既存ファイルの見出し行だけを新しい列名にそろえる（古い行は後ろが空のまま）。"""
+    if not os.path.exists(path):
+        return True
+    with open(path) as f:
+        lines = f.read().split("\n")
+    want = ",".join(cols)
+    if lines and lines[0] != want:
+        old = lines[0].split(",")
+        if old != cols[:len(old)]:
+            raise SystemExit(f"{path} の見出しが想定と違う: {lines[0][:80]}")
+        lines[0] = want
+        with open(path, "w") as f:
+            f.write("\n".join(lines))
+    return False
 
 
 def fmt(x):
@@ -307,6 +362,7 @@ def do_record():
             if i < len(groups[g]):
                 order.append((g, i))
     raw_rows = []
+    spot_errors = 0
     for g, i in order:
         try:
             r = read_position(groups[g][i])
@@ -315,13 +371,23 @@ def do_record():
             errors += 1
             if errors <= 3:
                 print(f"read failed {g}{i}: {e!r}", file=sys.stderr)
+        time.sleep(SLEEP_BETWEEN)
+        if r is not None:
+            try:
+                r["spot_btc"] = read_spot_btc(groups[g][i])
+            except Exception as e:
+                r["spot_btc"] = None
+                spot_errors += 1
+                if spot_errors <= 3:
+                    print(f"spot read failed {g}{i}: {e!r}", file=sys.stderr)
+            time.sleep(SLEEP_BETWEEN)
         results[g].append(r)
         if r is None:
-            raw_rows.append([t, g, i, 0] + [""] * 7)
+            raw_rows.append([t, g, i, 0] + [""] * 8)
         else:
             raw_rows.append([t, g, i, 1, round(r["av"], 2), r["szi"], r.get("entry"), r.get("lev"),
-                             r.get("cross"), round(r["upnl"], 2) if "upnl" in r else None, r.get("liq")])
-        time.sleep(SLEEP_BETWEEN)
+                             r.get("cross"), round(r["upnl"], 2) if "upnl" in r else None, r.get("liq"),
+                             r.get("spot_btc")])
     elapsed = int((now_utc() - start).total_seconds())
 
     total_ok = sum(1 for g in results for r in results[g] if r is not None)
@@ -331,7 +397,7 @@ def do_record():
     os.makedirs(RAW_DIR, exist_ok=True)
     day = dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d")
     raw_path = os.path.join(RAW_DIR, f"{day}.csv")
-    new = not os.path.exists(raw_path)
+    new = ensure_header(raw_path, RAW_COLS)
     with open(raw_path, "a", newline="") as f:
         w = csv.writer(f)
         if new:
@@ -345,13 +411,14 @@ def do_record():
     for g in ("s", "c"):
         for k, v in aggregate(results[g], mark).items():
             row[f"{g}_{k}"] = v
-    new = not os.path.exists(SUMMARY)
+    new = ensure_header(SUMMARY, SUMMARY_COLS)
     with open(SUMMARY, "a", newline="") as f:
         w = csv.writer(f)
         if new:
             w.writerow(SUMMARY_COLS)
         w.writerow([fmt(row.get(c)) for c in SUMMARY_COLS])
     print(json.dumps(row, ensure_ascii=False))
+    print(f"spot: read errors={spot_errors}, BTCを含む現物トークン={sorted(SEEN_BTC_LIKE)}")
 
 
 def main():
