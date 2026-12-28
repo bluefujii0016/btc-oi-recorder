@@ -881,6 +881,7 @@ def hl_snapshot(t_end):
         out[f"hl_{g}_exp_mean"] = num(f"{g}_exp_mean")
         out[f"hl_{g}_exp_median"] = num(f"{g}_exp_median")
         # Hyperliquid内の現物BTC（2026-12-28 23:15 JSTから。それより前の行は空 → None）
+        out[f"hl_{g}_short_usd"] = num(f"{g}_short_usd")
         for k in ("n_spot", "spot_usd", "n_hedge", "hedge_short_usd", "hedge_spot_usd", "usd_net_incl_spot"):
             out[f"hl_{g}_{k}"] = num(f"{g}_{k}")
     return out
@@ -987,7 +988,10 @@ def pack_link(record, tr1h, lv, ctx):
         parts += [_b36(g(f"hl_{grp}_n_spot"), 2), _b36(sc(f"hl_{grp}_spot_usd", 1e-5), 3),
                   _b36(g(f"hl_{grp}_n_hedge"), 2), _b36(sc(f"hl_{grp}_hedge_short_usd", 1e-5), 3),
                   _b36(sc(f"hl_{grp}_hedge_spot_usd", 1e-5), 3), _b36(sc(f"hl_{grp}_usd_net_incl_spot", 100), 2, True)]
-    return "c8" + "".join(parts)
+    # c9 は c8 の後ろに、群ごとのショート全体の額（百万ドル×10、3桁）を足したもの（現物カバーの分母）
+    for grp in ("s", "c"):
+        parts += [_b36(sc(f"hl_{grp}_short_usd", 1e-5), 3)]
+    return "c9" + "".join(parts)
 
 
 def context_line(ctx):
@@ -1019,10 +1023,13 @@ def hl_line(ctx):
             return f"{name} -"
         out = f"{name} L{l:.0f}/S{sh:.0f}" + (f"・金額{net*100:+.0f}%" if net is not None else "")
         nh, hs, hp = ctx.get(f"hl_{g}_n_hedge"), ctx.get(f"hl_{g}_hedge_short_usd"), ctx.get(f"hl_{g}_hedge_spot_usd")
+        st = ctx.get(f"hl_{g}_short_usd")
         if nh is not None:
-            # 現物も持っている人のショートのうち、その人たちの現物で相殺される割合（Hyperliquid内の現物だけ）
-            if nh and hs and hp is not None:
-                out += f"・ショートの現物カバー{min(100, hp / hs * 100):.0f}%（{nh:.0f}人・現物${hp/1e6:.1f}M/ショート${hs/1e6:.1f}M）"
+            # 群のショート全体のうち、ショートしている人が持つ現物で相殺される割合（Hyperliquid内の現物だけ）。
+            # 括弧は、現物も持つ人のショートだけに対する割合
+            if nh and hs and hp is not None and st:
+                out += (f"・ショートの現物カバー{min(100, hp / st * 100):.1f}%"
+                        f"（現物${hp/1e6:.1f}M/群のショート${st/1e6:.1f}M。うち現物も持つ{nh:.0f}人のショート${hs/1e6:.1f}Mに対しては{min(100, hp / hs * 100):.0f}%）")
             else:
                 out += "・ショートの現物カバー0%"
         return out
