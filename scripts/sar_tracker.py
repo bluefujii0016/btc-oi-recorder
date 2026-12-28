@@ -880,6 +880,9 @@ def hl_snapshot(t_end):
         out[f"hl_{g}_usd_net"] = num(f"{g}_usd_net")
         out[f"hl_{g}_exp_mean"] = num(f"{g}_exp_mean")
         out[f"hl_{g}_exp_median"] = num(f"{g}_exp_median")
+        # Hyperliquid内の現物BTC（2026-12-28 23:15 JSTから。それより前の行は空 → None）
+        for k in ("n_spot", "spot_usd", "n_hedge", "hedge_short_usd", "hedge_spot_usd", "usd_net_incl_spot"):
+            out[f"hl_{g}_{k}"] = num(f"{g}_{k}")
     return out
 
 
@@ -978,7 +981,13 @@ def pack_link(record, tr1h, lv, ctx):
     for grp in ("s", "c"):
         parts += [_b36(g(f"hl_{grp}_long"), 2), _b36(g(f"hl_{grp}_short"), 2),
                   _b36(sc(f"hl_{grp}_usd_net", 100), 2, True), _b36(sc(f"hl_{grp}_exp_mean", 10), 2, True)]
-    return "c7" + "".join(parts)
+    # c8 は c7 の後ろに、Hyperliquid内の現物（2026-12-28）: 群ごとに 現物BTCを持つ人数（2桁）、現物の額（百万ドル×10、3桁）、
+    # 先物ショート＋現物ありの人数（2桁）、その人たちのショート額・現物額（百万ドル×10、各3桁）、現物を足した向き×100（符号付き2桁）
+    for grp in ("s", "c"):
+        parts += [_b36(g(f"hl_{grp}_n_spot"), 2), _b36(sc(f"hl_{grp}_spot_usd", 1e-5), 3),
+                  _b36(g(f"hl_{grp}_n_hedge"), 2), _b36(sc(f"hl_{grp}_hedge_short_usd", 1e-5), 3),
+                  _b36(sc(f"hl_{grp}_hedge_spot_usd", 1e-5), 3), _b36(sc(f"hl_{grp}_usd_net_incl_spot", 100), 2, True)]
+    return "c8" + "".join(parts)
 
 
 def context_line(ctx):
@@ -1008,7 +1017,11 @@ def hl_line(ctx):
         l, sh, net = ctx.get(f"hl_{g}_long"), ctx.get(f"hl_{g}_short"), ctx.get(f"hl_{g}_usd_net")
         if l is None or sh is None:
             return f"{name} -"
-        return f"{name} L{l:.0f}/S{sh:.0f}" + (f"・金額{net*100:+.0f}%" if net is not None else "")
+        out = f"{name} L{l:.0f}/S{sh:.0f}" + (f"・金額{net*100:+.0f}%" if net is not None else "")
+        nh, hs, hp = ctx.get(f"hl_{g}_n_hedge"), ctx.get(f"hl_{g}_hedge_short_usd"), ctx.get(f"hl_{g}_hedge_spot_usd")
+        if nh is not None:
+            out += f"・ショート＋現物{nh:.0f}人" + (f"（ショート${hs/1e6:.1f}M/現物${hp/1e6:.1f}M）" if nh and hs is not None and hp is not None else "")
+        return out
     hm = datetime.fromtimestamp(ctx["hl_t"], timezone(timedelta(hours=9))).strftime("%H:%M")
     age = (ctx.get("_now") or datetime.now(timezone.utc).timestamp()) - ctx["hl_t"]
     stale = "（1時間以上前のデータ）" if age > 3600 + 900 else ""
