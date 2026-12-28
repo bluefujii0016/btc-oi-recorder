@@ -300,6 +300,41 @@ def aggregate(results, mark):
         "exp_mean": round(sum(exps) / len(exps), 4) if exps else None,
         "exp_median": round(med, 4) if med is not None else None,
         **spot,
+        **exclude_hedged(ok, mark, usd),
+    }
+
+
+HEDGE_RATIO = 0.8  # 先物ショートの数量に対して、Hyperliquid内の現物BTCがこの割合以上なら「ヘッジ」とみなす
+
+
+def exclude_hedged(ok, mark, usd):
+    """回ごとに、ほぼ同額を現物で相殺しているショートを外した向き（2026-12-28 追加）。
+    群（cohort）は変えず、その回の判定だけで外す。現物を読めなかったアドレスは外さない。"""
+    def is_hedge(r):
+        return r["szi"] < 0 and r.get("spot_btc") is not None and r["spot_btc"] >= HEDGE_RATIO * abs(r["szi"])
+    hedges = [r for r in ok if is_hedge(r)]
+    rest = [r for r in ok if not is_hedge(r)]
+    longs = [r for r in rest if r["szi"] > 0]
+    shorts = [r for r in rest if r["szi"] < 0]
+    lu, su = sum(usd(r) for r in longs), sum(usd(r) for r in shorts)
+    nl, ns = len(longs), len(shorts)
+    exps = []
+    for r in rest:
+        if r["av"] > 0:
+            e = (usd(r) if r["szi"] > 0 else -usd(r) if r["szi"] < 0 else 0.0) / r["av"]
+            exps.append(max(-50.0, min(50.0, e)))
+    exps.sort()
+    med = exps[len(exps) // 2] if exps else None
+    return {
+        "xh_n_hedge": len(hedges),
+        "xh_hedge_short_usd": round(sum(usd(r) for r in hedges)),
+        "xh_hedge_spot_usd": round(sum(r["spot_btc"] for r in hedges) * mark),
+        "xh_n": len(rest), "xh_n_long": nl, "xh_n_short": ns,
+        "xh_head_net": round((nl - ns) / (nl + ns), 4) if nl + ns else None,
+        "xh_long_usd": round(lu), "xh_short_usd": round(su),
+        "xh_usd_net": round((lu - su) / (lu + su), 4) if lu + su else None,
+        "xh_exp_mean": round(sum(exps) / len(exps), 4) if exps else None,
+        "xh_exp_median": round(med, 4) if med is not None else None,
     }
 
 
@@ -311,6 +346,11 @@ for _p in ("s", "c"):
     SUMMARY_COLS += [f"{_p}_{k}" for k in AGG_KEYS]
 for _p in ("s", "c"):
     SUMMARY_COLS += [f"{_p}_{k}" for k in SPOT_KEYS]
+# 2026-12-28 に足した、ほぼ同額ヘッジを外した向きの列（さらに後ろに足す）
+XH_KEYS = ["xh_n_hedge", "xh_hedge_short_usd", "xh_hedge_spot_usd", "xh_n", "xh_n_long", "xh_n_short", "xh_head_net",
+           "xh_long_usd", "xh_short_usd", "xh_usd_net", "xh_exp_mean", "xh_exp_median"]
+for _p in ("s", "c"):
+    SUMMARY_COLS += [f"{_p}_{k}" for k in XH_KEYS]
 RAW_COLS = ["t", "g", "i", "ok", "av", "szi", "entry", "lev", "cross", "upnl", "liq", "spot_btc"]
 
 
