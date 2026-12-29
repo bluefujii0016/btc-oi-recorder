@@ -19,6 +19,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # 既定は「起動された時点のコミット」。GitHub側で実行が待たされると古い状態（sar_state.json）から始まり、
+          # 送信済みの通知をもう一度送ってしまう（2026-12-29 13:30の回が38分後に動いて二重送信）。
+          # 動き出した時点の最新の main を使う
+          ref: main
+
+      - name: Use the latest state
+        run: git pull --ff-only origin main
 
       - name: Set up Python
         uses: actions/setup-python@v5
