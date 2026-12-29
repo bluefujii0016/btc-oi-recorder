@@ -286,6 +286,22 @@ def main():
     out["A_vs_random"] = paired(rmap(A.get(a.champion_a, [])), rmap(rand_rows))
     cm = rmap(A.get(a.champion_a, []))
     out["A_challengers_vs_champion"] = {v: paired(rmap(rows), cm) for v, rows in A.items() if v != a.champion_a}
+    # by reason tag (champion): entered trades' R and skipped candidates' take-all R
+    tag_rows = {}
+    ta = dict(take_all)
+    for ft, res in A.get(a.champion_a, []):
+        d = champ.get(ft, {})
+        for tg in d.get("tags") or []:
+            e = tag_rows.setdefault(tg, {"enter": [], "skip_cf": []})
+            if res.get("status") == "closed":
+                e["enter"].append(res["R"])
+            elif res.get("status") == "skip" and ta.get(ft, {}).get("status") == "closed":
+                e["skip_cf"].append(ta[ft]["R"])
+    out["A_by_tag"] = {tg: {"n_enter": len(v["enter"]),
+                            "meanR_enter": round(sum(v["enter"]) / len(v["enter"]), 3) if v["enter"] else None,
+                            "n_skip": len(v["skip_cf"]),
+                            "meanR_if_taken_skips": round(sum(v["skip_cf"]) / len(v["skip_cf"]), 3) if v["skip_cf"] else None}
+                       for tg, v in sorted(tag_rows.items())}
     out["A_stop_flag"] = (out["A"].get(a.champion_a, {}).get("sumR") or 0) <= -15
 
     # ---- B: numeric rule variants on every flip, fill at dot3 open
