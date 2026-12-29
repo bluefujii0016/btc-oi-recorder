@@ -979,28 +979,20 @@ def pack_link(record, tr1h, lv, ctx):
         parts += [(e["kind"] + _b36(e["min"], 3, True)) if e else "----"]
     # c7 は c6 の後ろに、Hyperliquid 2群の建玉（2026-12-27）: 2点目の確定からの古さ（分、2桁）、
     # 上手い人の群・みんなの群それぞれのロング人数・ショート人数（各2桁）、名目額の向き×100（符号付き2桁）、1人あたりの傾きの平均×10（符号付き2桁）
+    # cb は c7 と同じ長さで、ヘッジ除外版（2026-12-28 23:45 JSTから）: 群ごとにロング・ショート人数、名目額の向き×100、外した件数（2桁）。
+    # c8〜ca（現物の値を全部載せた形）はリンクが長くなり、Discordから開くと # 以降が落ちたため 2026-12-29 にやめた。現物の値は通知の文と dot2_context に残る
     t_end = record["t"] + BAR_SECONDS
     hl_age = None if g("hl_t") is None else max(0, (t_end - g("hl_t")) / 60)
     parts += [_b36(None if hl_age is None else min(hl_age, 36 ** 2 - 1), 2)]
+    xh = all(g(f"hl_{grp}_xh_n_long") is not None for grp in ("s", "c"))
     for grp in ("s", "c"):
-        parts += [_b36(g(f"hl_{grp}_long"), 2), _b36(g(f"hl_{grp}_short"), 2),
-                  _b36(sc(f"hl_{grp}_usd_net", 100), 2, True), _b36(sc(f"hl_{grp}_exp_mean", 10), 2, True)]
-    # c8 は c7 の後ろに、Hyperliquid内の現物（2026-12-28）: 群ごとに 現物BTCを持つ人数（2桁）、現物の額（百万ドル×10、3桁）、
-    # 先物ショート＋現物ありの人数（2桁）、その人たちのショート額・現物額（百万ドル×10、各3桁）、現物を足した向き×100（符号付き2桁）
-    for grp in ("s", "c"):
-        parts += [_b36(g(f"hl_{grp}_n_spot"), 2), _b36(sc(f"hl_{grp}_spot_usd", 1e-5), 3),
-                  _b36(g(f"hl_{grp}_n_hedge"), 2), _b36(sc(f"hl_{grp}_hedge_short_usd", 1e-5), 3),
-                  _b36(sc(f"hl_{grp}_hedge_spot_usd", 1e-5), 3), _b36(sc(f"hl_{grp}_usd_net_incl_spot", 100), 2, True)]
-    # c9 は c8 の後ろに、群ごとのショート全体の額（百万ドル×10、3桁）を足したもの（現物カバーの分母）
-    for grp in ("s", "c"):
-        parts += [_b36(sc(f"hl_{grp}_short_usd", 1e-5), 3)]
-    # ca（10番目）は c9 の後ろに、ヘッジ除外版（2026-12-28）: 群ごとにロング・ショート人数（各2桁）、名目額の向き×100・傾き平均×10（符号付き各2桁）、
-    # 外した件数（2桁）、外したショートの額（百万ドル×10、3桁）
-    for grp in ("s", "c"):
-        parts += [_b36(g(f"hl_{grp}_xh_n_long"), 2), _b36(g(f"hl_{grp}_xh_n_short"), 2),
-                  _b36(sc(f"hl_{grp}_xh_usd_net", 100), 2, True), _b36(sc(f"hl_{grp}_xh_exp_mean", 10), 2, True),
-                  _b36(g(f"hl_{grp}_xh_n_hedge"), 2), _b36(sc(f"hl_{grp}_xh_hedge_short_usd", 1e-5), 3)]
-    return "ca" + "".join(parts)
+        if xh:
+            parts += [_b36(g(f"hl_{grp}_xh_n_long"), 2), _b36(g(f"hl_{grp}_xh_n_short"), 2),
+                      _b36(sc(f"hl_{grp}_xh_usd_net", 100), 2, True), _b36(g(f"hl_{grp}_xh_n_hedge"), 2)]
+        else:
+            parts += [_b36(g(f"hl_{grp}_long"), 2), _b36(g(f"hl_{grp}_short"), 2),
+                      _b36(sc(f"hl_{grp}_usd_net", 100), 2, True), _b36(sc(f"hl_{grp}_exp_mean", 10), 2, True)]
+    return ("cb" if xh else "c7") + "".join(parts)
 
 
 def context_line(ctx):
