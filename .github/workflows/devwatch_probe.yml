@@ -1,0 +1,20 @@
+name: devwatch probe (manual)
+
+# 動作確認だけ。pump.funの直近の取引を読んで分類と値段の出し方を表示する。何も保存しない。
+on:
+  workflow_dispatch:
+    inputs:
+      n:
+        description: "読む取引の数"
+        default: "25"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python scripts/devwatch.py probe --n "${{ github.event.inputs.n || '25' }}" --measure

@@ -1,0 +1,459 @@
+"""ミームコインの dev ウォレットの取引を記録し、その後の値動きを後から測る（Solana）。
+
+読むだけで、認証・発注・ウォレットへの操作はしない。通知もしない（まず記録して測る段階）。
+使うのは Solana の公開 RPC（既定 https://api.mainnet-beta.solana.com）だけで、
+環境変数 SOLANA_RPC_URL があればそちらを使う（Helius などに切り替えるとき用）。
+
+考え方:
+- 測るのはブロック時刻を基準にした値動きなので、記録が15分遅れても結果は変わらない。
+- 監視するウォレットは data/devwatch/wallets.json に、登録した時刻（added_at）と一緒に固定する。
+  測定に使うのは added_at より後の取引だけ（後から成績の良いdevを選び直すと結果が良く見えるだけになるため）。
+- 値段はそのトークンの売買（取引の手数料払い主の SOL とトークンの増減）から SOL 建てで出す。
+
+使い方:
+  python scripts/devwatch.py record            # 登録ウォレットの新しい取引を events.jsonl に足す
+  python scripts/devwatch.py measure           # 70分以上たった出来事の値動きを measured.jsonl に足す
+  python scripts/devwatch.py probe [--n 20]    # 動作確認: pump.fun の直近の取引を読んで分類と値段を表示（保存しない）
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "devwatch")
+WALLETS = os.path.join(ROOT, "wallets.json")
+STATE = os.path.join(ROOT, "state.json")
+EVENTS = os.path.join(ROOT, "events.jsonl")
+MEASURED = os.path.join(ROOT, "measured.jsonl")
+
+RPC_URL = os.environ.get("SOLANA_RPC_URL") or "https://api.mainnet-beta.solana.com"
+UA = "btc-oi-recorder devwatch (public data reader)"
+
+WSOL = "So11111111111111111111111111111111111111112"
+PROGRAMS = {  # 表示用のラベル。分類は残高の増減で行うので、ここが外れても記録は壊れない
+    "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P": "pumpfun",
+    "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA": "pumpswap",
+    "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8": "raydium_amm",
+    "CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C": "raydium_cpmm",
+    "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4": "jupiter",
+}
+PUMPFUN = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
+
+# 測り方（変えるときは measure_version を上げ、古い結果は残す）
+MEASURE = {
+    "measure_version": 1,
+    "entry_delays_s": [5, 15, 30, 60, 120],   # devの取引から、人が入れたと仮定する遅れ
+    "horizons_s": [60, 300, 900, 3600],        # 入ってから何秒後の値段と比べるか
+    "pre_s": 60,                               # 出来事の前の基準値段（devの取引の60秒前）
+    "wait_s": 70 * 60,                         # この時間がたってから測る
+    "price_samples": 3,                        # 各時点で近い取引を何件読んで中央値にするか
+    "max_sig_pages": 60,                       # 1件の測定で署名一覧を何ページまで読むか（1ページ1000件）
+    "kinds": ["create", "sell", "buy", "token_out"],
+}
+MIN_SOL_MOVE = 1.0  # SOLだけの送金はこのSOL以上を「sol_out / sol_in」として残す（次の発行の資金づくりの目印）
+
+
+# ---------------------------------------------------------------- RPC
+
+_last_call = [0.0]
+
+
+def rpc(method, params, tries=6):
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+    delay = 2.0
+    for i in range(tries):
+        wait = 0.25 - (time.time() - _last_call[0])  # 公開RPCの回数制限に当たらないよう間を空ける
+        if wait > 0:
+            time.sleep(wait)
+        _last_call[0] = time.time()
+        req = urllib.request.Request(RPC_URL, data=body, headers={"content-type": "application/json", "user-agent": UA})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                out = json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and i < tries - 1:
+                time.sleep(delay)
+                delay = min(delay * 2, 30)
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError):
+            if i < tries - 1:
+                time.sleep(delay)
+                delay = min(delay * 2, 30)
+                continue
+            raise
+        if "error" in out:
+            code = out["error"].get("code")
+            if code in (-32429, -32005, 429) and i < tries - 1:
+                time.sleep(delay)
+                delay = min(delay * 2, 30)
+                continue
+            raise RuntimeError(f"{method}: {out['error']}")
+        return out.get("result")
+    raise RuntimeError(f"{method}: retries exhausted")
+
+
+def get_sigs(address, before=None, until=None, limit=1000):
+    opts = {"limit": limit}
+    if before:
+        opts["before"] = before
+    if until:
+        opts["until"] = until
+    return rpc("getSignaturesForAddress", [address, opts]) or []
+
+
+def get_tx(sig):
+    return rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0, "commitment": "confirmed"}])
+
+
+# ---------------------------------------------------------------- 取引の読み方
+
+def _keys(tx):
+    return [k["pubkey"] if isinstance(k, dict) else k for k in tx["transaction"]["message"]["accountKeys"]]
+
+
+def _programs(tx):
+    found = set()
+    msg = tx["transaction"]["message"]
+    inner = (tx.get("meta") or {}).get("innerInstructions") or []
+    ixs = list(msg.get("instructions") or [])
+    for grp in inner:
+        ixs += grp.get("instructions") or []
+    for ix in ixs:
+        pid = ix.get("programId")
+        if pid in PROGRAMS:
+            found.add(PROGRAMS[pid])
+    return sorted(found)
+
+
+def deltas(tx, owner):
+    """owner の SOL（WSOLを含む、手数料は足し戻す）とトークンの増減。トークンは mint -> (raw増減, decimals)。"""
+    meta = tx["meta"]
+    keys = _keys(tx)
+    sol = 0.0
+    if owner in keys:
+        i = keys.index(owner)
+        sol = (meta["postBalances"][i] - meta["preBalances"][i]) / 1e9
+        if i == 0:
+            sol += meta.get("fee", 0) / 1e9
+    tok = {}
+    for side, sign in (("preTokenBalances", -1), ("postTokenBalances", 1)):
+        for b in meta.get(side) or []:
+            if b.get("owner") != owner:
+                continue
+            mint = b["mint"]
+            amt = int(b["uiTokenAmount"]["amount"])
+            dec = b["uiTokenAmount"].get("decimals", 0)
+            raw, _ = tok.get(mint, (0, dec))
+            tok[mint] = (raw + sign * amt, dec)
+    if WSOL in tok:
+        raw, dec = tok.pop(WSOL)
+        sol += raw / 10 ** dec
+    tok = {m: v for m, v in tok.items() if v[0] != 0}
+    return sol, tok
+
+
+def classify(tx, wallet):
+    """1つの取引を wallet の目線で分類する。残らないもの（小さいSOLの出入りなど）は None。"""
+    if tx is None or tx.get("meta") is None or tx["meta"].get("err") is not None:
+        return None
+    logs = tx["meta"].get("logMessages") or []
+    keys = _keys(tx)
+    progs = _programs(tx)
+    sol, tok = deltas(tx, wallet)
+    base = {
+        "t": tx.get("blockTime"),
+        "slot": tx.get("slot"),
+        "sig": tx["transaction"]["signatures"][0],
+        "wallet": wallet,
+        "programs": progs,
+        "sol_delta": round(sol, 9),
+    }
+    is_create = PUMPFUN in keys and any(("Instruction: Create" in l) for l in logs) and keys and keys[0] == wallet
+    if is_create:
+        mint = None
+        if tok:
+            mint = max(tok, key=lambda m: tok[m][0])
+        else:
+            for b in tx["meta"].get("postTokenBalances") or []:
+                if b["mint"] != WSOL:
+                    mint = b["mint"]
+                    break
+        raw, dec = tok.get(mint, (0, 0))
+        return {**base, "kind": "create", "mint": mint, "token_delta": raw / 10 ** dec if dec else raw}
+    if tok:
+        # 一番大きく動いたトークンを主役にする（ルート途中の細かい増減は無視）
+        mint = max(tok, key=lambda m: abs(tok[m][0]) / 10 ** tok[m][1])
+        raw, dec = tok[mint]
+        amount = raw / 10 ** dec
+        if amount < 0 and sol > 0:
+            kind = "sell"
+        elif amount > 0 and sol < 0:
+            kind = "buy"
+        elif amount < 0:
+            kind = "token_out"
+        else:
+            kind = "token_in"
+        out = {**base, "kind": kind, "mint": mint, "token_delta": amount}
+        if kind in ("sell", "buy") and amount:
+            out["price_sol"] = abs(sol) / abs(amount)
+        return out
+    if abs(sol) >= MIN_SOL_MOVE:
+        return {**base, "kind": "sol_out" if sol < 0 else "sol_in", "mint": None, "token_delta": 0}
+    return None
+
+
+def trade_price(tx, mint):
+    """その取引の手数料払い主が mint を SOL で売買していれば、SOL建ての1トークンの値段。"""
+    if tx is None or tx.get("meta") is None or tx["meta"].get("err") is not None:
+        return None
+    payer = _keys(tx)[0]
+    sol, tok = deltas(tx, payer)
+    if mint not in tok or sol == 0:
+        return None
+    raw, dec = tok[mint]
+    amount = raw / 10 ** dec
+    if amount == 0 or (amount > 0) == (sol > 0):  # 両方増える・両方減るのは売買ではない
+        return None
+    return abs(sol) / abs(amount)
+
+
+# ---------------------------------------------------------------- 保存
+
+def load_json(path, default):
+    if os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)
+    return default
+
+
+def save_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+
+
+def append_jsonl(path, rows):
+    if not rows:
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+
+def read_jsonl(path):
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        return [json.loads(l) for l in f if l.strip()]
+
+
+def iso(t):
+    return dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if t else None
+
+
+# ---------------------------------------------------------------- record
+
+def cmd_record(args):
+    wl = load_json(WALLETS, {"wallets": []})
+    wallets = [w for w in wl.get("wallets", []) if w.get("active", True)]
+    if not wallets:
+        print("wallets.json に監視するウォレットがまだありません。何もしません。")
+        return
+    state = load_json(STATE, {"last_sig": {}})
+    rows = []
+    for w in wallets:
+        addr = w["address"]
+        added = dt.datetime.fromisoformat(w["added_at"].replace("Z", "+00:00")).timestamp()
+        last = state["last_sig"].get(addr)
+        new = []
+        before = None
+        for _ in range(10):  # 1回で最大1万件までさかのぼる
+            page = get_sigs(addr, before=before, until=last)
+            if not page:
+                break
+            for s in page:
+                if s.get("blockTime") and s["blockTime"] < added:
+                    page = None
+                    break
+                new.append(s)
+            if page is None or len(page) < 1000:
+                break
+            before = page[-1]["signature"]
+        if new:
+            state["last_sig"][addr] = new[0]["signature"]
+        for s in reversed(new):  # 古い順に読む
+            if s.get("err") is not None:
+                continue
+            ev = classify(get_tx(s["signature"]), addr)
+            if ev:
+                ev["label"] = w.get("label")
+                ev["t_iso"] = iso(ev["t"])
+                ev["recorded_at"] = iso(int(time.time()))
+                rows.append(ev)
+        print(f"{w.get('label') or addr[:6]}: 新しい署名 {len(new)} 件")
+    append_jsonl(EVENTS, rows)
+    save_json(STATE, state)
+    print(f"events.jsonl に {len(rows)} 件を追加")
+
+
+# ---------------------------------------------------------------- measure
+
+def mint_sigs_between(mint, t_from, t_to, max_pages):
+    """mint が関わる署名のうち t_from〜t_to のもの（ブロック時刻つき、新しい順に読み古い順で返す）。"""
+    out, before, complete = [], None, False
+    for _ in range(max_pages):
+        page = get_sigs(mint, before=before)
+        if not page:
+            complete = True
+            break
+        for s in page:
+            bt = s.get("blockTime")
+            if bt is None:
+                continue
+            if bt < t_from:
+                complete = True
+                break
+            if bt <= t_to and s.get("err") is None:
+                out.append(s)
+        if complete or len(page) < 1000:
+            complete = True
+            break
+        before = page[-1]["signature"]
+    out.sort(key=lambda s: (s["blockTime"], s.get("slot", 0)))
+    return out, complete
+
+
+def price_at(sigs, mint, t, n, cache):
+    """時刻 t 以降で最初の取引から n 件の値段の中央値。t より前に取引がなければ直前の取引も使う。"""
+    after = [s for s in sigs if s["blockTime"] >= t]
+    cands = after[: n * 3] if after else sigs[-n * 3:]
+    prices, used_t = [], None
+    for s in cands:
+        sig = s["signature"]
+        if sig not in cache:
+            cache[sig] = trade_price(get_tx(sig), mint)
+        p = cache[sig]
+        if p:
+            prices.append(p)
+            used_t = used_t or s["blockTime"]
+        if len(prices) >= n:
+            break
+    if not prices:
+        return None, None
+    prices.sort()
+    return prices[len(prices) // 2], used_t
+
+
+def measure_one(ev):
+    t0 = ev["t"]
+    m = MEASURE
+    t_end = t0 + max(m["entry_delays_s"]) + max(m["horizons_s"]) + 30
+    sigs, complete = mint_sigs_between(ev["mint"], t0 - m["pre_s"] - 120, t_end, m["max_sig_pages"])
+    cache = {}
+    points = {}
+    offsets = {-m["pre_s"], 0}
+    for d in m["entry_delays_s"]:
+        offsets.add(d)
+        for h in m["horizons_s"]:
+            offsets.add(d + h)
+    for off in sorted(offsets):
+        p, used = price_at(sigs, ev["mint"], t0 + off, m["price_samples"], cache)
+        points[str(off)] = {"p": p, "lag_s": (used - (t0 + off)) if used else None}
+    ret = {}
+    for d in m["entry_delays_s"]:
+        pe = points[str(d)]["p"]
+        for h in m["horizons_s"]:
+            px = points[str(d + h)]["p"]
+            ret[f"d{d}_h{h}"] = round((px / pe - 1) * 100, 3) if pe and px else None
+    return {
+        "event_sig": ev["sig"],
+        "wallet": ev["wallet"],
+        "label": ev.get("label"),
+        "kind": ev["kind"],
+        "mint": ev["mint"],
+        "t": t0,
+        "t_iso": iso(t0),
+        "measure_version": m["measure_version"],
+        "measured_at": iso(int(time.time())),
+        "n_sigs_in_window": len(sigs),
+        "window_complete": complete,
+        "tx_read": len(cache),
+        "points": points,
+        "ret_pct": ret,  # 手数料・滑りは引いていない（集計のときに引く）
+    }
+
+
+def cmd_measure(args):
+    done = {r["event_sig"] for r in read_jsonl(MEASURED) if r.get("measure_version") == MEASURE["measure_version"]}
+    now = time.time()
+    todo = [e for e in read_jsonl(EVENTS)
+            if e.get("kind") in MEASURE["kinds"] and e.get("mint") and e["sig"] not in done
+            and e.get("t") and now - e["t"] >= MEASURE["wait_s"]]
+    todo = todo[: args.max]
+    rows = []
+    for ev in todo:
+        try:
+            rows.append(measure_one(ev))
+        except Exception as e:  # 1件の失敗で他を止めない。次の回にまた試す
+            print(f"measure失敗 {ev['sig'][:10]}: {e}", file=sys.stderr)
+    append_jsonl(MEASURED, rows)
+    print(f"measured.jsonl に {len(rows)} 件を追加（残り {max(0, len(todo) - len(rows))} 件は次回）")
+
+
+# ---------------------------------------------------------------- probe
+
+def cmd_probe(args):
+    print(f"RPC: {RPC_URL}")
+    print("slot:", rpc("getSlot", []))
+    sigs = get_sigs(PUMPFUN, limit=args.n)
+    kinds = {}
+    sample = None
+    for s in sigs:
+        if s.get("err") is not None:
+            continue
+        tx = get_tx(s["signature"])
+        if tx is None:
+            continue
+        payer = _keys(tx)[0]
+        ev = classify(tx, payer)
+        k = ev["kind"] if ev else None
+        kinds[k] = kinds.get(k, 0) + 1
+        if ev:
+            print(json.dumps({k2: ev.get(k2) for k2 in ("t_iso", "kind", "mint", "token_delta", "sol_delta", "price_sol", "programs")}
+                             | {"t_iso": iso(ev["t"])}, ensure_ascii=False))
+            if ev["kind"] in ("buy", "sell") and sample is None:
+                sample = ev
+    print("分類の件数:", kinds)
+    if sample and args.measure:
+        # 測定の動作確認: 見つけた銘柄の「5分前」を仮の出来事にして、短い間隔で値段を拾う
+        global MEASURE
+        MEASURE = {**MEASURE, "entry_delays_s": [5, 30], "horizons_s": [60, 180], "max_sig_pages": 5}
+        fake = {**sample, "t": int(time.time()) - 300}
+        r = measure_one(fake)
+        print(json.dumps({"mint": r["mint"], "n_sigs": r["n_sigs_in_window"], "complete": r["window_complete"],
+                          "tx_read": r["tx_read"], "points": r["points"], "ret_pct": r["ret_pct"]}, ensure_ascii=False, indent=1))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("record")
+    pm = sub.add_parser("measure")
+    pm.add_argument("--max", type=int, default=20, help="1回で測る件数の上限")
+    pp = sub.add_parser("probe")
+    pp.add_argument("--n", type=int, default=20)
+    pp.add_argument("--measure", action="store_true")
+    args = ap.parse_args()
+    {"record": cmd_record, "measure": cmd_measure, "probe": cmd_probe}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()

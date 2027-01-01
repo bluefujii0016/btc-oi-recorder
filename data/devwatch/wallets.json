@@ -1,0 +1,4 @@
+{
+  "note": "監視するdevウォレット。added_at より後の取引だけを測定に使う。外すときは消さずに active を false にする。",
+  "wallets": []
+}
