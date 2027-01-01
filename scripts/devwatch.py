@@ -245,7 +245,8 @@ def classify(tx, wallet):
         "programs": progs,
         "sol_delta": round(sol, 9),
     }
-    is_create = PUMPFUN in keys and keys and keys[0] == wallet and (
+    # 発行の手数料を別のウォレットが払う（creator だけ指定する）発行もあるので、wallet が取引に含まれていればよい
+    is_create = PUMPFUN in keys and wallet in keys and (
         any(("Instruction: Create" in l) for l in logs) or _looks_like_create(tx, keys))
     if is_create:
         mint = None
@@ -548,6 +549,8 @@ def cmd_measure(args):
     todo = [e for e in read_jsonl(EVENTS)
             if e.get("kind") in MEASURE["kinds"] and e.get("mint") and e["sig"] not in done
             and e.get("t") and now - e["t"] >= MEASURE["wait_s"]]
+    prio = {"create": 0, "sell": 1, "token_out": 2, "buy": 3}
+    todo.sort(key=lambda e: (prio.get(e["kind"], 9), e["t"]))  # 発行と売りを先に測る
     todo = todo[: args.max]
     n_ok = 0
     deadline = time.time() + args.minutes * 60
