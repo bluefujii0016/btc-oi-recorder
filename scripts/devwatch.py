@@ -48,7 +48,7 @@ PUMPFUN = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
 
 # 測り方（変えるときは measure_version を上げ、古い結果は残す）
 MEASURE = {
-    "measure_version": 1,
+    "measure_version": 2,
     "entry_delays_s": [5, 15, 30, 60, 120],   # devの取引から、人が入れたと仮定する遅れ
     "horizons_s": [60, 300, 900, 3600],        # 入ってから何秒後の値段と比べるか
     "pre_s": 60,                               # 出来事の前の基準値段（devの取引の60秒前）
@@ -300,8 +300,8 @@ def classify(tx, wallet):
 
 def _owner_price(tx, owner, mint):
     sol, tok = deltas(tx, owner)
-    if mint not in tok or sol == 0:
-        return None
+    if mint not in tok or sol == 0 or len(tok) != 1:
+        return None  # 他のトークンも動いた持ち主（ルートの途中など）はSOLの増減がこの銘柄だけのものと言えないので使わない
     raw, dec = tok[mint]
     amount = raw / 10 ** dec
     if amount == 0 or (amount > 0) == (sol > 0):  # 両方増える・両方減るのは売買ではない
@@ -461,25 +461,30 @@ def mint_sigs_between(mint, t_from, t_to, max_pages):
     return out, complete
 
 
-def price_at(sigs, mint, t, n, cache):
-    """時刻 t 以降で最初の取引から n 件の値段の中央値。t より前に取引がなければ直前の取引も使う。"""
-    after = [s for s in sigs if s["blockTime"] >= t]
-    cands = after[: n * 15] if after else []  # 何もしないbotの取引が多いので多めに候補を読む
-    prices, used_t = [], None
-    for s in cands:
-        sig = s["signature"]
+def price_at(sigs, mint, t, n, cache, max_lag):
+    """時刻 t 以降 max_lag 秒以内の売買 n 件の中央値。無ければ t より前の最後の売買（売買が止まった銘柄はその値段のまま）。"""
+    def read(sg):
+        sig = sg["signature"]
         if sig not in cache:
             cache[sig] = trade_price(get_tx(sig), mint)
-        p = cache[sig]
+        return cache[sig]
+
+    prices, used_t = [], None
+    for sg in [x for x in sigs if t <= x["blockTime"] <= t + max_lag][: n * 15]:  # 何もしないbotの取引が多いので多めに候補を読む
+        p = read(sg)
         if p:
             prices.append(p)
-            used_t = used_t or s["blockTime"]
+            used_t = used_t or sg["blockTime"]
         if len(prices) >= n:
             break
-    if not prices:
-        return None, None
-    prices.sort()
-    return prices[len(prices) // 2], used_t
+    if prices:
+        prices.sort()
+        return prices[len(prices) // 2], used_t
+    for sg in reversed([x for x in sigs if x["blockTime"] < t][-n * 15:]):
+        p = read(sg)
+        if p:
+            return p, sg["blockTime"]  # lag はマイナスになる
+    return None, None
 
 
 def _block_trade_prices(block, mint):
@@ -551,7 +556,7 @@ def measure_one(ev):
     points = {}
     for off in sorted(offsets):
         if method == "sig_list":
-            p, used = price_at(sigs, ev["mint"], t0 + off, m["price_samples"], cache)
+            p, used = price_at(sigs, ev["mint"], t0 + off, m["price_samples"], cache, m["max_lag_s"])
         else:
             p, used = price_at_blocks(ev["mint"], t0 + off, ref_slot, ref_t, m["price_samples"])
         lag = (used - (t0 + off)) if used else None
