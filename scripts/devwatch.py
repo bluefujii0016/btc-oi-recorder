@@ -98,7 +98,7 @@ def rpc(method, params, tries=6):
 
 
 def get_sigs(address, before=None, until=None, limit=1000):
-    opts = {"limit": limit}
+    opts = {"limit": limit, "commitment": "confirmed"}
     if before:
         opts["before"] = before
     if until:
@@ -415,7 +415,7 @@ def cmd_probe(args):
     print("slot:", rpc("getSlot", []))
     sigs = get_sigs(PUMPFUN, limit=args.n)
     kinds = {}
-    sample = None
+    mints = set()
     for s in sigs:
         if s.get("err") is not None:
             continue
@@ -434,6 +434,9 @@ def cmd_probe(args):
         ev = classify(tx, payer)
         k = ev["kind"] if ev else None
         kinds[k] = kinds.get(k, 0) + 1
+        for b in (tx.get("meta") or {}).get("postTokenBalances") or []:
+            if b.get("mint", "").endswith("pump"):
+                mints.add(b["mint"])
         if ev is None and kinds[None] <= 3 and args.debug:
             meta = tx.get("meta") or {}
             keys = _keys(tx)
@@ -450,17 +453,28 @@ def cmd_probe(args):
         if ev:
             print(json.dumps({k2: ev.get(k2) for k2 in ("t_iso", "kind", "mint", "token_delta", "sol_delta", "price_sol", "programs")}
                              | {"t_iso": iso(ev["t"])}, ensure_ascii=False))
-            if ev["kind"] in ("buy", "sell") and sample is None:
-                sample = ev
+            if ev.get("mint"):
+                mints.add(ev["mint"])
     print("分類の件数:", kinds)
-    if sample and args.measure:
-        # 測定の動作確認: 見つけた銘柄の「5分前」を仮の出来事にして、短い間隔で値段を拾う
+    if args.measure:
+        # 測定の動作確認: 読めた銘柄のうち署名が一番多いものを選び、その真ん中の時刻を仮の出来事にして短い間隔で値段を拾う
         global MEASURE
         MEASURE = {**MEASURE, "entry_delays_s": [5, 30], "horizons_s": [60, 180], "max_sig_pages": 5}
-        fake = {**sample, "t": int(time.time()) - 300}
+        best = None
+        for mint in list(mints)[:12]:
+            ss = [x for x in get_sigs(mint, limit=1000) if x.get("blockTime")]
+            if len(ss) >= 20 and (best is None or len(ss) > len(best[1])):
+                best = (mint, ss)
+        if best is None:
+            print("測定の動作確認に使える銘柄がありませんでした")
+            return
+        mint, ss = best
+        mid = ss[len(ss) // 2]["blockTime"]
+        fake = {"sig": "probe", "wallet": "probe", "kind": "buy", "mint": mint, "t": mid - 240}
         r = measure_one(fake)
-        print(json.dumps({"mint": r["mint"], "n_sigs": r["n_sigs_in_window"], "complete": r["window_complete"],
-                          "tx_read": r["tx_read"], "points": r["points"], "ret_pct": r["ret_pct"]}, ensure_ascii=False, indent=1))
+        print(json.dumps({"mint": r["mint"], "sigs_seen": len(ss), "span_s": ss[0]["blockTime"] - ss[-1]["blockTime"],
+                          "n_sigs": r["n_sigs_in_window"], "complete": r["window_complete"],
+                          "tx_read": r["tx_read"], "points": r["points"], "ret_pct": r["ret_pct"]}, ensure_ascii=False))
 
 
 def main():

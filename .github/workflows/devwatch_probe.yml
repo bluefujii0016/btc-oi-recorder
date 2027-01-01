@@ -17,4 +17,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python scripts/devwatch.py probe --n "${{ github.event.inputs.n || '25' }}" --measure --debug
+      - run: python scripts/devwatch.py probe --n "${{ github.event.inputs.n || '25' }}" --measure
