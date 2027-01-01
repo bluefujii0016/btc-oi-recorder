@@ -385,6 +385,7 @@ def price_at_blocks(mint, t, ref_slot, ref_t, n, max_blocks=12):
         slot += int(round((t - bt) / 0.4))
     prices, used_t = [], None
     for i in range(max_blocks):
+        t_call = time.time()
         try:
             blk = rpc("getBlock", [slot + i, {"encoding": "jsonParsed", "transactionDetails": "accounts",
                                               "maxSupportedTransactionVersion": 1, "rewards": False, "commitment": "confirmed"}])
@@ -393,6 +394,8 @@ def price_at_blocks(mint, t, ref_slot, ref_t, n, max_blocks=12):
                 continue
             raise
         ps = _block_trade_prices(blk, mint)
+        if os.environ.get("DEVWATCH_DEBUG"):
+            print(f"  block {slot + i}: {time.time() - t_call:.1f}s txs={len((blk or {}).get('transactions') or [])} trades={len(ps)}", flush=True)
         if ps:
             prices += ps
             used_t = used_t or blk.get("blockTime")
