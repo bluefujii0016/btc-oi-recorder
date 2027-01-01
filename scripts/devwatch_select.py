@@ -55,6 +55,29 @@ CRITERIA = {
 }
 
 
+# ---------------------------------------------------------------- bonding curve
+
+b58decode, b58encode, find_pda, bonding_curve_address = dw.b58decode, dw.b58encode, dw.find_pda, dw.bonding_curve_address
+
+
+def read_bonding_curves(mints):
+    """mint -> {"curve", "complete", "creator"}。アカウントが無い・pump.fun のものでなければ入れない。"""
+    out = {}
+    items = [(m, bonding_curve_address(m)) for m in mints if m]
+    for i in range(0, len(items), 100):
+        chunk = items[i:i + 100]
+        res = dw.rpc("getMultipleAccounts", [[c for _, c in chunk], {"encoding": "base64", "commitment": "confirmed"}])
+        for (mint, curve), acc in zip(chunk, (res or {}).get("value") or []):
+            if not acc or acc.get("owner") != PUMP:
+                continue
+            data = base64.b64decode(acc["data"][0])
+            if len(data) < 81:
+                continue
+            # 8(識別子) + u64×5（仮想/実トークン・SOL残高、総供給）= 48、complete(bool) 48、creator 49..81
+            out[mint] = {"curve": curve, "complete": bool(data[48]), "creator": b58encode(data[49:81]), "len": len(data)}
+    return out
+
+
 # ---------------------------------------------------------------- GeckoTerminal
 
 _gt_last = [0.0]
