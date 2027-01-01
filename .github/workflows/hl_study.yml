@@ -1,0 +1,102 @@
+name: Hyperliquid top-trader study (one-off collect)
+
+# リーダーボード上位・無作為・下位のアドレスの公開データ（約定・資金調達・入出金・口座の推移）を集め、
+# 稼ぎ方の型を調べる材料にする。読むだけで、認証・発注・口座への操作はしない。
+# 結果は main ではなく hl-study-data ブランチの runs/<日付>/ に置く（大きいため）。中身は scripts/hl_study.py。
+
+on:
+  workflow_dispatch:
+    inputs:
+      nshards:
+        description: "並列数"
+        required: false
+        default: "12"
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      date: ${{ steps.sel.outputs.date }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - id: sel
+        run: |
+          python -u scripts/hl_study.py select --out out
+          echo "date=$(python -c "import json;print(json.load(open('out/sample.json'))['date'])")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: select
+          path: out/
+          retention-days: 7
+
+  collect:
+    needs: select
+    runs-on: ubuntu-latest
+    timeout-minutes: 175
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: select
+          path: out/
+      - run: python -u scripts/hl_study.py collect --sample out/sample.json --shard ${{ matrix.shard }} --nshards 12 --out shard --budget-min 160
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: shard/
+          retention-days: 7
+
+  merge:
+    needs: [select, collect]
+    if: always() && needs.select.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          path: art/
+      - name: Market data (candles, funding history)
+        run: python -u scripts/hl_study.py market --sample art/select/sample.json --shards art --out art/market
+      - name: Commit to hl-study-data branch
+        run: |
+          D=${{ needs.select.outputs.date }}
+          mkdir -p /tmp/run/accounts
+          cp art/select/* /tmp/run/
+          cp -r art/market /tmp/run/market
+          find art -path 'art/shard-*' -name '0x*.json.gz' -exec cp {} /tmp/run/accounts/ \;
+          ls /tmp/run/accounts | wc -l
+          rm -rf art
+          git config user.name "hl-study-bot"
+          git config user.email "actions@users.noreply.github.com"
+          if git fetch --depth 1 origin hl-study-data; then
+            git checkout -B hl-study-data FETCH_HEAD
+          else
+            git checkout --orphan hl-study-data
+            git rm -rf -q .
+            echo "# Hyperliquid 上位トレーダー調査の生データ（scripts/hl_study.py が main から書く）" > README.md
+          fi
+          mkdir -p runs/$D
+          cp -r /tmp/run/* runs/$D/
+          git add -A
+          git commit -q -m "hl study data: $D"
+          for i in 1 2 3; do git push origin hl-study-data && break; sleep 5; done
