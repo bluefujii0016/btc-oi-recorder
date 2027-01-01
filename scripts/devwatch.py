@@ -208,12 +208,8 @@ def classify(tx, wallet):
     return None
 
 
-def trade_price(tx, mint):
-    """その取引の手数料払い主が mint を SOL で売買していれば、SOL建ての1トークンの値段。"""
-    if tx is None or tx.get("meta") is None or tx["meta"].get("err") is not None:
-        return None
-    payer = _keys(tx)[0]
-    sol, tok = deltas(tx, payer)
+def _owner_price(tx, owner, mint):
+    sol, tok = deltas(tx, owner)
     if mint not in tok or sol == 0:
         return None
     raw, dec = tok[mint]
@@ -221,6 +217,27 @@ def trade_price(tx, mint):
     if amount == 0 or (amount > 0) == (sol > 0):  # 両方増える・両方減るのは売買ではない
         return None
     return abs(sol) / abs(amount)
+
+
+def trade_price(tx, mint):
+    """その取引で mint が SOL と交換されていれば、SOL建ての1トークンの値段。
+    手数料払い主を先に見て、だめなら mint の残高が動いた持ち主を順に見る
+    （売買した人とプール側のどちらで測っても、手数料を除けば同じ値段になる）。"""
+    if tx is None or tx.get("meta") is None or tx["meta"].get("err") is not None:
+        return None
+    keys = _keys(tx)
+    p = _owner_price(tx, keys[0], mint)
+    if p:
+        return p
+    owners = []
+    for b in (tx["meta"].get("postTokenBalances") or []) + (tx["meta"].get("preTokenBalances") or []):
+        if b.get("mint") == mint and b.get("owner") and b["owner"] not in owners:
+            owners.append(b["owner"])
+    prices = [q for q in (_owner_price(tx, o, mint) for o in owners) if q]
+    if not prices:
+        return None
+    prices.sort()
+    return prices[len(prices) // 2]
 
 
 # ---------------------------------------------------------------- 保存
@@ -361,19 +378,12 @@ def _block_trade_prices(block, mint):
         if not meta or meta.get("err") is not None:
             continue
         keys = t["transaction"].get("accountKeys") or []
+        if not keys or not any(b.get("mint") == mint for b in (meta.get("postTokenBalances") or [])):
+            continue
         tx = {"meta": meta, "transaction": {"message": {"accountKeys": keys}}}
-        if not keys:
-            continue
-        payer = keys[0]["pubkey"] if isinstance(keys[0], dict) else keys[0]
-        if not any(b.get("mint") == mint for b in (meta.get("postTokenBalances") or [])):
-            continue
-        sol, tok = deltas(tx, payer)
-        if mint not in tok or sol == 0:
-            continue
-        raw, dec = tok[mint]
-        amount = raw / 10 ** dec
-        if amount and (amount > 0) != (sol > 0):
-            out.append(abs(sol) / abs(amount))
+        p = trade_price(tx, mint)
+        if p:
+            out.append(p)
     return out
 
 
@@ -504,6 +514,9 @@ def cmd_probe(args):
         for b in (tx.get("meta") or {}).get("postTokenBalances") or []:
             if b.get("mint", "").endswith("pump"):
                 mints.add(b["mint"])
+                if trade_price(tx, b["mint"]):
+                    kinds["_trade_any_owner"] = kinds.get("_trade_any_owner", 0) + 1
+                    break
         if ev is None and kinds[None] <= 3 and args.debug:
             meta = tx.get("meta") or {}
             keys = _keys(tx)
@@ -539,11 +552,12 @@ def cmd_probe(args):
         m0 = MEASURE
         MEASURE = {**m0, "entry_delays_s": [2, 5], "horizons_s": [5, 15], "pre_s": 5}
         t_first = ss[-1]["blockTime"]
-        slot_first = ss[-1].get("slot")
-        t0 = t_first + 10
+        mid = ss[len(ss) // 2]
+        slot_mid = mid.get("slot")
+        t0 = mid["blockTime"]
         for method in ("sig_list", "blocks"):
             fake = {"sig": "probe", "wallet": "probe", "kind": "buy", "mint": mint, "t": t0,
-                    "slot": slot_first + 25 if slot_first else None, "_force_method": method}
+                    "slot": slot_mid, "_force_method": method}
             r = measure_one(fake)
             print(json.dumps({"mint": r["mint"], "sigs_seen": len(ss), "span_s": ss[0]["blockTime"] - t_first,
                               "method": r["price_method"], "tx_read": r["tx_read"],
