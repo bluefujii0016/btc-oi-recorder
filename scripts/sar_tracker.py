@@ -992,9 +992,9 @@ def pack_link(record, tr1h, lv, ctx):
         else:
             parts += [_b36(g(f"hl_{grp}_long"), 2), _b36(g(f"hl_{grp}_short"), 2),
                       _b36(sc(f"hl_{grp}_usd_net", 100), 2, True), _b36(sc(f"hl_{grp}_exp_mean", 10), 2, True)]
-    # cc（cb の並び）と cd（c7 の並び）は、後ろにチャートの形の時刻6文字（chart_shapes.seq_code、2027-01-01）を足したもの
-    parts += [ctx.get("shp_code") or "------"]
-    return ("cc" if xh else "cd") + "".join(parts)
+    # cc・cd（後ろにチャートの形の時刻6文字）は2027-01-01の1回だけ使い、リンクが長くなってDiscordから開くと # 以降が落ちたのでやめた。
+    # 形の時刻は dot2_context の shp_seq に残し、清算帯・チャートを見たときに記録ページの ctx_ に入る
+    return ("cb" if xh else "c7") + "".join(parts)
 
 
 def context_line(ctx):
