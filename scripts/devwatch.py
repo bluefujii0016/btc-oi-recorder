@@ -16,6 +16,7 @@
   python scripts/devwatch.py probe [--n 20]    # 動作確認: pump.fun の直近の取引を読んで分類と値段を表示（保存しない）
 """
 import argparse
+import hashlib
 import datetime as dt
 import json
 import os
@@ -112,6 +113,60 @@ def get_tx(sig):
     return rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 1, "commitment": "confirmed"}])
 
 
+# ---------------------------------------------------------------- base58 と PDA
+
+B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def b58decode(s):
+    n = 0
+    for c in s:
+        n = n * 58 + B58.index(c)
+    raw = n.to_bytes((n.bit_length() + 7) // 8, "big") if n else b""
+    pad = len(s) - len(s.lstrip("1"))
+    return b"\x00" * pad + raw
+
+
+def b58encode(b):
+    n = int.from_bytes(b, "big")
+    out = ""
+    while n:
+        n, r = divmod(n, 58)
+        out = B58[r] + out
+    pad = len(b) - len(b.lstrip(b"\x00"))
+    return "1" * pad + out
+
+
+_P = 2 ** 255 - 19
+_D = (-121665 * pow(121666, _P - 2, _P)) % _P
+
+
+def _on_curve(b32):
+    """32バイトが ed25519 の点として展開できるか（Solana の PDA はできないものを選ぶ）。"""
+    y = int.from_bytes(b32, "little") & ((1 << 255) - 1)
+    y %= _P
+    u = (y * y - 1) % _P
+    v = (_D * y * y + 1) % _P
+    if u == 0:
+        return True
+    x2 = u * pow(v, _P - 2, _P) % _P
+    return pow(x2, (_P - 1) // 2, _P) == 1
+
+
+def find_pda(seeds, program_id):
+    pid = b58decode(program_id)
+    for bump in range(255, -1, -1):
+        h = hashlib.sha256(b"".join(seeds) + bytes([bump]) + pid + b"ProgramDerivedAddress").digest()
+        if not _on_curve(h):
+            return b58encode(h), bump
+    raise ValueError("no PDA")
+
+
+def bonding_curve_address(mint):
+    return find_pda([b"bonding-curve", b58decode(mint)], PUMPFUN)[0]
+
+
+
 # ---------------------------------------------------------------- 取引の読み方
 
 def _keys(tx):
@@ -159,6 +214,21 @@ def deltas(tx, owner):
     return sol, tok
 
 
+def _looks_like_create(tx, keys):
+    """ログが無い取引でも発行を見分ける: 取引前には誰も持っていなかった mint が、その mint の bonding curve と一緒に出てくる。"""
+    meta = tx["meta"]
+    pre = {b["mint"] for b in meta.get("preTokenBalances") or []}
+    for b in meta.get("postTokenBalances") or []:
+        m = b["mint"]
+        if m != WSOL and m not in pre and m in keys:
+            try:
+                if bonding_curve_address(m) in keys:
+                    return True
+            except Exception:
+                pass
+    return False
+
+
 def classify(tx, wallet):
     """1つの取引を wallet の目線で分類する。残らないもの（小さいSOLの出入りなど）は None。"""
     if tx is None or tx.get("meta") is None or tx["meta"].get("err") is not None:
@@ -175,16 +245,17 @@ def classify(tx, wallet):
         "programs": progs,
         "sol_delta": round(sol, 9),
     }
-    is_create = PUMPFUN in keys and any(("Instruction: Create" in l) for l in logs) and keys and keys[0] == wallet
+    is_create = PUMPFUN in keys and keys and keys[0] == wallet and (
+        any(("Instruction: Create" in l) for l in logs) or _looks_like_create(tx, keys))
     if is_create:
         mint = None
-        if tok:
+        pre = {b["mint"] for b in tx["meta"].get("preTokenBalances") or []}
+        for b in tx["meta"].get("postTokenBalances") or []:
+            if b["mint"] != WSOL and b["mint"] not in pre:
+                mint = b["mint"]
+                break
+        if mint is None and tok:
             mint = max(tok, key=lambda m: tok[m][0])
-        else:
-            for b in tx["meta"].get("postTokenBalances") or []:
-                if b["mint"] != WSOL:
-                    mint = b["mint"]
-                    break
         raw, dec = tok.get(mint, (0, 0))
         return {**base, "kind": "create", "mint": mint, "token_delta": raw / 10 ** dec if dec else raw}
     if tok:
