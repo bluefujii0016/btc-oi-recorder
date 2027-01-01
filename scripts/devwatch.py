@@ -107,7 +107,7 @@ def get_sigs(address, before=None, until=None, limit=1000):
 
 
 def get_tx(sig):
-    return rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0, "commitment": "confirmed"}])
+    return rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 1, "commitment": "confirmed"}])
 
 
 # ---------------------------------------------------------------- 取引の読み方
@@ -419,10 +419,18 @@ def cmd_probe(args):
     for s in sigs:
         if s.get("err") is not None:
             continue
-        tx = get_tx(s["signature"])
-        if tx is None:
+        tx = None
+        try:
+            tx = get_tx(s["signature"])
+            if tx is None:
+                continue
+            payer = _keys(tx)[0]
+        except Exception as e:
+            print("読めなかった取引:", s["signature"][:12], e)
+            if tx is not None and not kinds.get("_dumped"):
+                kinds["_dumped"] = 1
+                print("message keys:", list(tx.get("transaction", {}).get("message", {}).keys()), "version:", tx.get("version"))
             continue
-        payer = _keys(tx)[0]
         ev = classify(tx, payer)
         k = ev["kind"] if ev else None
         kinds[k] = kinds.get(k, 0) + 1
