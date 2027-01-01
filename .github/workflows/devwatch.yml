@@ -32,11 +32,24 @@ jobs:
       - name: Record dev wallet activity
         run: python -u scripts/devwatch.py record --minutes 8
 
+      - name: Commit records
+        if: always()
+        run: |
+          git config user.name "devwatch-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/devwatch/ || true
+          git diff --cached --quiet || git commit -m "devwatch: $(date -u +'%Y-%m-%d %H:%M') UTC [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && break
+            echo "push失敗、再試行します ($i/3)"
+            sleep 5
+          done
+
       - name: Measure price moves after events
         if: always()
         run: python -u scripts/devwatch.py measure --max 20 --minutes 6
 
-      - name: Commit
+      - name: Commit measurements
         if: always()
         run: |
           git config user.name "devwatch-bot"

@@ -66,6 +66,11 @@ MIN_SOL_MOVE = 1.0  # SOLだけの送金はこのSOL以上を「sol_out / sol_in
 # ---------------------------------------------------------------- RPC
 
 _last_call = [0.0]
+DEADLINE = [None]  # これを過ぎたら RPC を呼ばずに止める（測定が長引いてジョブごと打ち切られないように）
+
+
+class OutOfTime(Exception):
+    pass
 _rate_lock = threading.Lock()
 MIN_INTERVAL = float(os.environ.get("DEVWATCH_MIN_INTERVAL", "0.3"))  # 公開RPCは1IPあたり10秒100回まで。少し余裕を残す
 
@@ -82,6 +87,8 @@ def rpc(method, params, tries=6):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
     delay = 2.0
     for i in range(tries):
+        if DEADLINE[0] and time.time() > DEADLINE[0]:
+            raise OutOfTime()
         _pace()  # 公開RPCの回数制限に当たらないよう間を空ける（複数スレッドで共有）
         req = urllib.request.Request(RPC_URL, data=body, headers={"content-type": "application/json", "user-agent": UA})
         try:
@@ -373,6 +380,7 @@ def cmd_record(args):
     start = state.get("next_index", 0) % len(wallets)
     order = wallets[start:] + wallets[:start]
     deadline = time.time() + args.minutes * 60
+    DEADLINE[0] = deadline + 90  # 1人の読み取りが長引いても、ここで必ず止まる
     n_rows = n_done = 0
     for j, w in enumerate(order):
         if time.time() > deadline:
@@ -584,13 +592,14 @@ def cmd_measure(args):
     todo.sort(key=lambda e: (prio.get(e["kind"], 9), e["t"]))  # 発行と売りを先に測る
     todo = todo[: args.max]
     n_ok = 0
-    deadline = time.time() + args.minutes * 60
+    DEADLINE[0] = time.time() + args.minutes * 60
     for ev in todo:
-        if time.time() > deadline:
-            break
         try:
             append_jsonl(MEASURED, [measure_one(ev)])  # 1件ずつ保存（途中で止まっても測った分は残る）
             n_ok += 1
+        except OutOfTime:
+            print("時間切れ。途中の1件は次回に測り直す")
+            break
         except Exception as e:  # 1件の失敗で他を止めない。次の回にまた試す
             print(f"measure失敗 {ev['sig'][:10]}: {e}", file=sys.stderr)
     print(f"measured.jsonl に {n_ok} 件を追加（待ち {len(todo) - n_ok} 件は次回）")
