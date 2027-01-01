@@ -359,8 +359,8 @@ def _block_trade_prices(block, mint):
         meta = t.get("meta")
         if not meta or meta.get("err") is not None:
             continue
-        tx = {"meta": meta, "transaction": t["transaction"]}
         keys = t["transaction"].get("accountKeys") or []
+        tx = {"meta": meta, "transaction": {"message": {"accountKeys": keys}}}
         if not keys:
             continue
         payer = keys[0]["pubkey"] if isinstance(keys[0], dict) else keys[0]
