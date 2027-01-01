@@ -1,0 +1,45 @@
+name: devwatch select (manual)
+
+# 監視するdevを決めた基準で選ぶ（scripts/devwatch_select.py）。probe は確認だけで保存しない。
+# select は今日の日付の群を data/devwatch/cohorts/ に固定して保存し、ACTIVE と wallets.json を作る。
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe か select"
+        default: "probe"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    concurrency:
+      group: devwatch
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run
+        env:
+          MODE: ${{ github.event.inputs.mode }}
+        run: |
+          case "$MODE" in
+            probe) python -u scripts/devwatch_select.py probe ;;
+            select) python -u scripts/devwatch_select.py select ;;
+            *) echo "mode は probe か select"; exit 1 ;;
+          esac
+      - name: Commit
+        if: github.event.inputs.mode == 'select'
+        run: |
+          git config user.name "devwatch-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/devwatch/ || true
+          git diff --cached --quiet || git commit -m "devwatch: select cohort $(date -u +'%Y-%m-%d') [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && break
+            sleep 5
+          done
