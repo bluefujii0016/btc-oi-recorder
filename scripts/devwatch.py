@@ -441,6 +441,12 @@ def cmd_probe(args):
             print("DEBUG version", tx.get("version"), "payer", payer[:6], "err", meta.get("err"),
                   "sol", round(deltas(tx, payer)[0], 6), "tok_owners", owners,
                   "logs", [l[:60] for l in (meta.get("logMessages") or []) if "Instruction:" in l][:6])
+            print("DEBUG meta keys", sorted(meta.keys()), "msg keys", sorted(tx["transaction"]["message"].keys()),
+                  "bal0", (meta.get("preBalances") or [None])[0], (meta.get("postBalances") or [None])[0], "nkeys", len(keys),
+                  "nlogs", len(meta.get("logMessages") or []))
+            pre = [(b.get("mint", "")[:6], b["uiTokenAmount"]["amount"]) for b in (meta.get("preTokenBalances") or []) if b.get("owner") == payer]
+            post = [(b.get("mint", "")[:6], b["uiTokenAmount"]["amount"]) for b in (meta.get("postTokenBalances") or []) if b.get("owner") == payer]
+            print("DEBUG payer tok pre", pre, "post", post)
         if ev:
             print(json.dumps({k2: ev.get(k2) for k2 in ("t_iso", "kind", "mint", "token_delta", "sol_delta", "price_sol", "programs")}
                              | {"t_iso": iso(ev["t"])}, ensure_ascii=False))
