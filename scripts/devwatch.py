@@ -51,7 +51,7 @@ MEASURE = {
     "pre_s": 60,                               # 出来事の前の基準値段（devの取引の60秒前）
     "wait_s": 70 * 60,                         # この時間がたってから測る
     "price_samples": 3,                        # 各時点で近い取引を何件読んで中央値にするか
-    "max_sig_pages": 60,                       # 1件の測定で署名一覧を何ページまで読むか（1ページ1000件）
+    "sig_list_pages": 5,                       # 署名一覧をこのページ数（1ページ1000件）で読み切れなければブロックを直接読む
     "kinds": ["create", "sell", "buy", "token_out"],
 }
 MIN_SOL_MOVE = 1.0  # SOLだけの送金はこのSOL以上を「sol_out / sol_in」として残す（次の発行の資金づくりの目印）
@@ -352,20 +352,80 @@ def price_at(sigs, mint, t, n, cache):
     return prices[len(prices) // 2], used_t
 
 
+def _block_trade_prices(block, mint):
+    """getBlock(transactionDetails=accounts) の中から mint を SOL で売買した取引の値段を全部拾う。"""
+    out = []
+    for t in (block or {}).get("transactions") or []:
+        meta = t.get("meta")
+        if not meta or meta.get("err") is not None:
+            continue
+        tx = {"meta": meta, "transaction": t["transaction"]}
+        keys = t["transaction"].get("accountKeys") or []
+        if not keys:
+            continue
+        payer = keys[0]["pubkey"] if isinstance(keys[0], dict) else keys[0]
+        if not any(b.get("mint") == mint for b in (meta.get("postTokenBalances") or [])):
+            continue
+        sol, tok = deltas(tx, payer)
+        if mint not in tok or sol == 0:
+            continue
+        raw, dec = tok[mint]
+        amount = raw / 10 ** dec
+        if amount and (amount > 0) != (sol > 0):
+            out.append(abs(sol) / abs(amount))
+    return out
+
+
+def price_at_blocks(mint, t, ref_slot, ref_t, n, max_blocks=12):
+    """時刻 t 付近のブロックを直接読んで値段を拾う（売買の多い銘柄向け。署名一覧を全部たどらずに済む）。"""
+    slot = ref_slot + int(round((t - ref_t) / 0.4))
+    bt = rpc("getBlockTime", [slot]) if slot > 0 else None
+    if bt is not None and abs(bt - t) > 2:  # スロットの間隔のずれを1回だけ補正する
+        slot += int(round((t - bt) / 0.4))
+    prices, used_t = [], None
+    for i in range(max_blocks):
+        try:
+            blk = rpc("getBlock", [slot + i, {"encoding": "jsonParsed", "transactionDetails": "accounts",
+                                              "maxSupportedTransactionVersion": 1, "rewards": False, "commitment": "confirmed"}])
+        except RuntimeError as e:  # 飛ばされたスロットなど
+            if "skipped" in str(e).lower() or "-32007" in str(e) or "-32009" in str(e):
+                continue
+            raise
+        ps = _block_trade_prices(blk, mint)
+        if ps:
+            prices += ps
+            used_t = used_t or blk.get("blockTime")
+        if len(prices) >= n:
+            break
+    if not prices:
+        return None, None
+    prices.sort()
+    return prices[len(prices) // 2], used_t
+
+
 def measure_one(ev):
     t0 = ev["t"]
     m = MEASURE
     t_end = t0 + max(m["entry_delays_s"]) + max(m["horizons_s"]) + 30
-    sigs, complete = mint_sigs_between(ev["mint"], t0 - m["pre_s"] - 120, t_end, m["max_sig_pages"])
-    cache = {}
-    points = {}
     offsets = {-m["pre_s"], 0}
     for d in m["entry_delays_s"]:
         offsets.add(d)
         for h in m["horizons_s"]:
             offsets.add(d + h)
+    # 売買の少ない銘柄は署名一覧から、多い銘柄（一覧を読み切れない）はブロックを直接読む
+    sigs, complete = mint_sigs_between(ev["mint"], t0 - m["pre_s"] - 120, t_end, m["sig_list_pages"])
+    method = "sig_list" if complete else "blocks"
+    ref_slot, ref_t = ev.get("slot"), t0
+    if method == "blocks" and not ref_slot:
+        ref_slot = rpc("getSlot", [{"commitment": "confirmed"}])
+        ref_t = int(time.time())
+    cache = {}
+    points = {}
     for off in sorted(offsets):
-        p, used = price_at(sigs, ev["mint"], t0 + off, m["price_samples"], cache)
+        if method == "sig_list":
+            p, used = price_at(sigs, ev["mint"], t0 + off, m["price_samples"], cache)
+        else:
+            p, used = price_at_blocks(ev["mint"], t0 + off, ref_slot, ref_t, m["price_samples"])
         points[str(off)] = {"p": p, "lag_s": (used - (t0 + off)) if used else None}
     ret = {}
     for d in m["entry_delays_s"]:
@@ -383,8 +443,8 @@ def measure_one(ev):
         "t_iso": iso(t0),
         "measure_version": m["measure_version"],
         "measured_at": iso(int(time.time())),
-        "n_sigs_in_window": len(sigs),
-        "window_complete": complete,
+        "price_method": method,
+        "n_sigs_in_window": len(sigs) if complete else None,
         "tx_read": len(cache),
         "points": points,
         "ret_pct": ret,  # 手数料・滑りは引いていない（集計のときに引く）
@@ -459,7 +519,7 @@ def cmd_probe(args):
     if args.measure:
         # 測定の動作確認: 読めた銘柄のうち署名が一番多いものを選び、その真ん中の時刻を仮の出来事にして短い間隔で値段を拾う
         global MEASURE
-        MEASURE = {**MEASURE, "entry_delays_s": [5, 30], "horizons_s": [60, 180], "max_sig_pages": 5}
+        MEASURE = {**MEASURE, "entry_delays_s": [5, 30], "horizons_s": [60, 180], "sig_list_pages": 2}
         best = None
         for mint in list(mints)[:12]:
             ss = [x for x in get_sigs(mint, limit=1000) if x.get("blockTime")]
@@ -470,10 +530,11 @@ def cmd_probe(args):
             return
         mint, ss = best
         mid = ss[len(ss) // 2]["blockTime"]
-        fake = {"sig": "probe", "wallet": "probe", "kind": "buy", "mint": mint, "t": mid - 240}
+        slot_mid = ss[len(ss) // 2].get("slot")
+        fake = {"sig": "probe", "wallet": "probe", "kind": "buy", "mint": mint, "t": mid - 240, "slot": slot_mid - 600 if slot_mid else None}
         r = measure_one(fake)
         print(json.dumps({"mint": r["mint"], "sigs_seen": len(ss), "span_s": ss[0]["blockTime"] - ss[-1]["blockTime"],
-                          "n_sigs": r["n_sigs_in_window"], "complete": r["window_complete"],
+                          "method": r["price_method"], "n_sigs": r["n_sigs_in_window"],
                           "tx_read": r["tx_read"], "points": r["points"], "ret_pct": r["ret_pct"]}, ensure_ascii=False))
 
 
