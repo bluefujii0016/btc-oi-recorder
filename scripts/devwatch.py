@@ -51,7 +51,8 @@ MEASURE = {
     "pre_s": 60,                               # 出来事の前の基準値段（devの取引の60秒前）
     "wait_s": 70 * 60,                         # この時間がたってから測る
     "price_samples": 3,
-    "max_lag_s": 20,                           # 狙った時刻からこれ以上後の取引しかなければ、その時点の値段は空にする                        # 各時点で近い取引を何件読んで中央値にするか
+    "max_lag_s": 20,
+    "dense_sigs_per_min": 30,                  # 署名がこれより多い銘柄はブロックを直接読む（1件ずつ読むと遅すぎるため）                           # 狙った時刻からこれ以上後の取引しかなければ、その時点の値段は空にする                        # 各時点で近い取引を何件読んで中央値にするか
     "sig_list_pages": 5,                       # 署名一覧をこのページ数（1ページ1000件）で読み切れなければブロックを直接読む
     "kinds": ["create", "sell", "buy", "token_out"],
 }
@@ -428,7 +429,9 @@ def measure_one(ev):
             offsets.add(d + h)
     # 売買の少ない銘柄は署名一覧から、多い銘柄（一覧を読み切れない）はブロックを直接読む
     sigs, complete = mint_sigs_between(ev["mint"], t0 - m["pre_s"] - 120, t_end, m["sig_list_pages"])
-    method = ev.get("_force_method") or ("sig_list" if complete else "blocks")
+    span_min = max(1.0, (t_end - (t0 - m["pre_s"] - 120)) / 60)
+    dense = (not complete) or len(sigs) / span_min > m["dense_sigs_per_min"]
+    method = ev.get("_force_method") or ("blocks" if dense else "sig_list")
     ref_slot, ref_t = ev.get("slot"), t0
     if method == "blocks" and not ref_slot:
         ref_slot = rpc("getSlot", [{"commitment": "confirmed"}])
@@ -475,14 +478,17 @@ def cmd_measure(args):
             if e.get("kind") in MEASURE["kinds"] and e.get("mint") and e["sig"] not in done
             and e.get("t") and now - e["t"] >= MEASURE["wait_s"]]
     todo = todo[: args.max]
-    rows = []
+    n_ok = 0
+    deadline = time.time() + args.minutes * 60
     for ev in todo:
+        if time.time() > deadline:
+            break
         try:
-            rows.append(measure_one(ev))
+            append_jsonl(MEASURED, [measure_one(ev)])  # 1件ずつ保存（途中で止まっても測った分は残る）
+            n_ok += 1
         except Exception as e:  # 1件の失敗で他を止めない。次の回にまた試す
             print(f"measure失敗 {ev['sig'][:10]}: {e}", file=sys.stderr)
-    append_jsonl(MEASURED, rows)
-    print(f"measured.jsonl に {len(rows)} 件を追加（残り {max(0, len(todo) - len(rows))} 件は次回）")
+    print(f"measured.jsonl に {n_ok} 件を追加（待ち {len(todo) - n_ok} 件は次回）")
 
 
 # ---------------------------------------------------------------- probe
@@ -570,6 +576,7 @@ def main():
     sub.add_parser("record")
     pm = sub.add_parser("measure")
     pm.add_argument("--max", type=int, default=20, help="1回で測る件数の上限")
+    pm.add_argument("--minutes", type=float, default=18, help="この分数を過ぎたら次の件に進まない")
     pp = sub.add_parser("probe")
     pp.add_argument("--n", type=int, default=20)
     pp.add_argument("--measure", action="store_true")

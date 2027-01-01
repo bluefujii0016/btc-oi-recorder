@@ -12,7 +12,7 @@ on:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 25
     permissions:
       contents: write
     concurrency:
@@ -32,7 +32,7 @@ jobs:
 
       - name: Measure price moves after events
         if: always()
-        run: python scripts/devwatch.py measure --max 20
+        run: python -u scripts/devwatch.py measure --max 20 --minutes 16
 
       - name: Commit
         if: always()
