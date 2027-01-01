@@ -67,7 +67,7 @@ MIN_SOL_MOVE = 1.0  # SOLだけの送金はこのSOL以上を「sol_out / sol_in
 
 _last_call = [0.0]
 _rate_lock = threading.Lock()
-MIN_INTERVAL = float(os.environ.get("DEVWATCH_MIN_INTERVAL", "0.2"))  # 公開RPCは1IPあたり10秒100回まで。少し余裕を残す
+MIN_INTERVAL = float(os.environ.get("DEVWATCH_MIN_INTERVAL", "0.3"))  # 公開RPCは1IPあたり10秒100回まで。少し余裕を残す
 
 
 def _pace():
@@ -400,7 +400,7 @@ def cmd_record(args):
             new.reverse()  # 古い順に読む
             batch = new[: args.per_wallet]
             ok = [sg["signature"] for sg in batch if sg.get("err") is None]
-            with ThreadPoolExecutor(max_workers=3) as ex:
+            with ThreadPoolExecutor(max_workers=2) as ex:
                 txs = dict(zip(ok, ex.map(get_tx, ok)))
             rows = []
             for sg in batch:

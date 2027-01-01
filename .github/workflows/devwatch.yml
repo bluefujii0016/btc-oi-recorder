@@ -4,7 +4,12 @@ name: devwatch recorder (15m)
 # Solanaの公開RPCを読むだけで、認証・発注・ウォレットへの操作・通知はしない。中身は scripts/devwatch.py と data/devwatch/README.md。
 # 測定はブロック時刻が基準なので、GitHubの定期実行が遅れても結果は変わらない。
 
+# GitHubの定期実行はこのリポジトリではほとんど動かないので、外から15分ごとに起動されている
+# 「Hyperliquid positions recorder (15m)」が終わるたびに続けて動く（そちらが止まればこちらも止まる）。
 on:
+  workflow_run:
+    workflows: ["Hyperliquid positions recorder (15m)"]
+    types: [completed]
   schedule:
     - cron: "12,27,42,57 * * * *"
   workflow_dispatch: {}
@@ -12,7 +17,7 @@ on:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     permissions:
       contents: write
     concurrency:
@@ -28,11 +33,11 @@ jobs:
           python-version: "3.11"
 
       - name: Record dev wallet activity
-        run: python -u scripts/devwatch.py record --minutes 7
+        run: python -u scripts/devwatch.py record --minutes 8
 
       - name: Measure price moves after events
         if: always()
-        run: python -u scripts/devwatch.py measure --max 20 --minutes 10
+        run: python -u scripts/devwatch.py measure --max 20 --minutes 6
 
       - name: Commit
         if: always()
