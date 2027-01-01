@@ -12,9 +12,19 @@
     "Gwy3NSLFduMQ1HQk2sExSN3fyDTou3tvgBZZNcDMzpqE": "V5DePb4hEwXPG2Z1A6YBACYz58cT4HdQN9D93oDYGh7dR2JrNyckJGjj4ECX7Gv1cQxeRx4FxCy2VGY6PUqP9Gx",
     "942YzXqGPrQiiQ5bTn8pbS2Qt9bWkoX9x3RofZiEYMEx": "LMiW82w6brUUTSB8EVu6vH5pLnTAxPZFMrEVdUW9vNUiLimZCxzpNYFhCKeAP5u8UTUXdZqbUCm9UkyuR2Z5kff",
     "7bVEDN2xKoC6s4SdCGnAX92g3CUDkevuexyUDrym4ces": "2mfqnPDx48fKA3XTqiz6fe31JcBLCpe6aUpJ9p16Kqo6KAyK8zqn6DNrARvCUCBqhaBc8NQewr7rcewNaoi7QN7f",
-    "2UiuDHLyDn8nSnX8jLVeuPtPjKpFCnPn4dhE5Qu4FZ98": "3PtyfFSjPNN47cGb8WmPUcvNYkSfH1DLx1rCQVMuoX2FEdNn4LoTp6ncY57aStkYXz1yZujN5Fg7vGLYaCLpb8p1"
+    "2UiuDHLyDn8nSnX8jLVeuPtPjKpFCnPn4dhE5Qu4FZ98": "3PtyfFSjPNN47cGb8WmPUcvNYkSfH1DLx1rCQVMuoX2FEdNn4LoTp6ncY57aStkYXz1yZujN5Fg7vGLYaCLpb8p1",
+    "2oFSLuLgjyLgiT2C53Eoyffd2TdwjKAdXtT5H1rD1QQT": "RLeojo6RfHUAjjLGu96AAUJeMPKne8jY1VeBiqJeuozv1MzBG68eGhNknSZWT5WaZ4J26HjNTvL15qADB3wnGjy",
+    "BWfGw4dknvGsrr7VxpF9imtLaqi7C8vFwviWpURwGh8N": "kr8V4o9kL7x6KqxwYiVkPhREK2DnbN32DNtrHTTLJFk2UbujD3CkzYuTKW6iVjFawHLf4LJ55XWYSiBrXmGzRQS",
+    "Ezfbg7vVac6n7iWErZN2oaiQBTkN2kbESuEpePcLnzkG": "2hdZ3LcNSDS6vwK9eiejhLCyQt9CDhFoDC5oU9JdWcQEwpN5oS7xozZnhHAjnCqwK6oSMsxqYXY691ipNAjzeVk5",
+    "4s8QF6p9r5zVXDu2VmZBRxDJSSmDnBZsvGSi9YKDGNy7": "3X4jAUaek7AYzzRVKxeofisxAmFgzbjysqmDKXeF2LM6qx3nPojCYYpRUt2Ku1sEvwV2fWYkzfZbqDQYqymWozea",
+    "Rha7xZuh3T4mc2Wwn6EhPDni68JYKQ4f9wtb1UmTga7": "4Sb46xZHFXLS3Q3YGC6XV7G7vGqFUm1AKBvC2YDCoGPARCyQPyWB7HqkXiaZKEJJkXTPP8iPkJ8hNrmRL7S6smcd",
+    "8RPKexe4EuRUSBF2mrXpx4QStjGfPZY9GYXWWguMhmSJ": "4nYjU62SopaJ9xACizB6afxJgxj5WTC4pSGNACgzjd55LTXjYzqwrLNF6qEAsRPCXKNV67oSuSLJMbyRoovg44AH",
+    "4gGsnmRfcLsDwTsqDfqPUKgZTvUaiFH9B1K34isnAckW": "4gX6PSUbidpSGYYAWLkm5KTjKzmRDdqedfaPp38BLqTiLQ2hH3FP7m6LZ4fD3gDbg9mgmEAeVCGH6iiyRaohVz1k",
+    "23cgdhkw88w3XjzqCLCxNDEyc6AABQAWMJTJvYV8WtZN": "3cgpoh6Nkj5Ez4rQVgZgvxAVEwHSSeUqnZsvufEntjMxCkrZgUUrkP1SoHEjfByS7WoGg31fmZV73BR19iv3MHU3",
+    "H669wHWyyZKfAEzdp7DWzsVsgZwpWt9ftEr3dr4dbmH": "EjbUdDES2XnAKXqR8zW81m9tVAChqgqpGNay5swKp4xGQDVECajPc5hpGMSobztd2guBRXeqJsuzPoGGJdpF3LM",
+    "Eux6NPgMRtLNCjbnTBxQV9WkMjWjZd1vMLtsyH3apK9C": "3syMT7pSEJY6ru3sVpa7d957jMG9jqMzBWEHbwuAgKR9MkiLnti5YJ8TaeS3Gbb9wKd93K4Q2ejjMywPPZXJhnWJ"
   },
-  "next_index": 41,
+  "next_index": 68,
   "excluded": {
     "6FWhUybWmnjsQ933v2r6o7bhEG5yH9g9XsV7NVWKj5EW": {
       "at": "2027-01-01T16:25:40Z",
@@ -27,6 +37,12 @@
       "reason": "15分ほどで1000件超の取引（botの回転とみなす）",
       "group": "graduated",
       "label": "graduated:EC4hv3"
+    },
+    "4RpD9Syd5ATTnRayyfrvWSQYkBa1ezZQcHn7mbhmgiiH": {
+      "at": "2027-01-01T17:07:31Z",
+      "reason": "15分ほどで1000件超の取引（botの回転とみなす）",
+      "group": "graduated",
+      "label": "graduated:8FUpBt"
     }
   }
 }
