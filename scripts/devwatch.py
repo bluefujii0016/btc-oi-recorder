@@ -434,6 +434,13 @@ def cmd_probe(args):
         ev = classify(tx, payer)
         k = ev["kind"] if ev else None
         kinds[k] = kinds.get(k, 0) + 1
+        if ev is None and kinds[None] <= 3 and args.debug:
+            meta = tx.get("meta") or {}
+            keys = _keys(tx)
+            owners = sorted({(b.get("owner") or "?")[:6] + ":" + b.get("mint", "?")[:6] for b in (meta.get("postTokenBalances") or [])})
+            print("DEBUG version", tx.get("version"), "payer", payer[:6], "err", meta.get("err"),
+                  "sol", round(deltas(tx, payer)[0], 6), "tok_owners", owners,
+                  "logs", [l[:60] for l in (meta.get("logMessages") or []) if "Instruction:" in l][:6])
         if ev:
             print(json.dumps({k2: ev.get(k2) for k2 in ("t_iso", "kind", "mint", "token_delta", "sol_delta", "price_sol", "programs")}
                              | {"t_iso": iso(ev["t"])}, ensure_ascii=False))
@@ -459,6 +466,7 @@ def main():
     pp = sub.add_parser("probe")
     pp.add_argument("--n", type=int, default=20)
     pp.add_argument("--measure", action="store_true")
+    pp.add_argument("--debug", action="store_true")
     args = ap.parse_args()
     {"record": cmd_record, "measure": cmd_measure, "probe": cmd_probe}[args.cmd](args)
 
