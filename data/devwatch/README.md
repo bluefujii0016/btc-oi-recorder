@@ -14,7 +14,7 @@ Solanaの公開RPCを読むだけで、認証・発注・ウォレットへの�
 |---|---|
 | `wallets.json` | 監視するウォレット。`cohorts/ACTIVE.txt` の群から `scripts/devwatch_select.py` が作る。手で直さない |
 | `cohorts/cohort_YYYYMMDD.json` | 選んだ群（選んだ時刻・基準・ウォレット）。上書きしない |
-| `state.json` | ウォレットごとに最後に読んだ署名 |
+| `state.json` | ウォレットごとに最後に読んだ署名と、記録から外したウォレット（`excluded`、外した時刻と理由） |
 | `events.jsonl` | 1行 = devの取引1件 |
 | `measured.jsonl` | 1行 = 出来事1件の値動き（70分たってから測る） |
 
@@ -28,6 +28,7 @@ Solanaの公開RPCを読むだけで、認証・発注・ウォレットへの�
 | `baseline` | 同じ日の新しい pump.fun のプール（まだ卒業していない銘柄）の creator から無作為に。候補が64人しかおらず全員 |
 
 - creator は bonding curve アカウントから読む。最初の取引の手数料払い主と照合して4件中3件一致（残り1件は発行の手数料を別のウォレットが払った形）
+- 1回の読み取り（約15分おき）で1000件を超える取引があるウォレットはbotの回転とみなして記録から外す（群には残し、`state.json` の `excluded` に時刻と理由を残す）。外れた人数は群ごとに数えて、結果を読むときに差し引く
 - 「上手いdevの新しい発行や売りは、ふつうのdevと比べて通知の価値があるか」を `graduated` と `baseline` の差で見る
 
 ## events.jsonl の `kind`

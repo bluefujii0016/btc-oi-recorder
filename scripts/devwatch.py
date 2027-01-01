@@ -67,7 +67,7 @@ MIN_SOL_MOVE = 1.0  # SOLだけの送金はこのSOL以上を「sol_out / sol_in
 
 _last_call = [0.0]
 _rate_lock = threading.Lock()
-MIN_INTERVAL = float(os.environ.get("DEVWATCH_MIN_INTERVAL", "0.12"))  # 公開RPCは1IPあたり10秒100回まで。少し余裕を残す
+MIN_INTERVAL = float(os.environ.get("DEVWATCH_MIN_INTERVAL", "0.2"))  # 公開RPCは1IPあたり10秒100回まで。少し余裕を残す
 
 
 def _pace():
@@ -381,26 +381,26 @@ def cmd_record(args):
         addr = w["address"]
         added = dt.datetime.fromisoformat(w["added_at"].replace("Z", "+00:00")).timestamp()
         last = state["last_sig"].get(addr)
+        if addr in state.get("excluded", {}):
+            continue
         new = []
-        before = None
         try:
-            for _ in range(10):  # 1回で最大1万件までさかのぼる
-                page = get_sigs(addr, before=before, until=last)
-                if not page:
+            # 前回の続きから新しい方へ1ページだけ（1000件）。それで足りないほど取引するウォレットはbot扱いで外す
+            page = get_sigs(addr, until=last)
+            for sg in page:
+                if sg.get("blockTime") and sg["blockTime"] < added:
                     break
-                stop = False
-                for sg in page:
-                    if sg.get("blockTime") and sg["blockTime"] < added:
-                        stop = True
-                        break
-                    new.append(sg)
-                if stop or len(page) < 1000:
-                    break
-                before = page[-1]["signature"]
+                new.append(sg)
+            if len(page) >= 1000 and len(new) >= 1000:
+                state.setdefault("excluded", {})[addr] = {"at": iso(int(time.time())), "reason": "15分ほどで1000件超の取引（botの回転とみなす）",
+                                                          "group": w.get("group"), "label": w.get("label")}
+                print(f"{w.get('label') or addr[:6]}: 取引が多すぎるので記録から外す")
+                save_json(STATE, state)
+                continue
             new.reverse()  # 古い順に読む
             batch = new[: args.per_wallet]
             ok = [sg["signature"] for sg in batch if sg.get("err") is None]
-            with ThreadPoolExecutor(max_workers=6) as ex:
+            with ThreadPoolExecutor(max_workers=3) as ex:
                 txs = dict(zip(ok, ex.map(get_tx, ok)))
             rows = []
             for sg in batch:
@@ -680,7 +680,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     pr = sub.add_parser("record")
     pr.add_argument("--minutes", type=float, default=7, help="この分数を過ぎたら次のウォレットに進まない")
-    pr.add_argument("--per-wallet", type=int, default=150, help="1人あたり1回で読む取引の上限")
+    pr.add_argument("--per-wallet", type=int, default=60, help="1人あたり1回で読む取引の上限")
     pm = sub.add_parser("measure")
     pm.add_argument("--max", type=int, default=20, help="1回で測る件数の上限")
     pm.add_argument("--minutes", type=float, default=18, help="この分数を過ぎたら次の件に進まない")
