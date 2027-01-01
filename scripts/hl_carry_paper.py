@@ -28,6 +28,9 @@ UA = "btc-oi-recorder (public data reader)"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "hl_carry_paper")
 
 START_MS = int(dt.datetime(2027, 1, 2, tzinfo=dt.timezone.utc).timestamp() * 1000)
+if os.environ.get("CARRY_TEST_START_MS"):  # 動作確認用（記録には使わない）
+    START_MS = int(os.environ["CARRY_TEST_START_MS"])
+    ROOT = os.environ.get("CARRY_TEST_OUT", "/tmp/carry_test")
 MEASURE_MS = int(dt.datetime(2027, 2, 1, tzinfo=dt.timezone.utc).timestamp() * 1000)
 NOTIONAL = 1000.0
 PERP_TAKER = 0.00045
