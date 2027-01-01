@@ -21,7 +21,9 @@ import datetime as dt
 import json
 import os
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 import urllib.error
 import urllib.request
 
@@ -57,22 +59,30 @@ MEASURE = {
     "sig_list_pages": 5,                       # 署名一覧をこのページ数（1ページ1000件）で読み切れなければブロックを直接読む
     "kinds": ["create", "sell", "buy", "token_out"],
 }
+SKIP_KINDS = {"token_in"}  # 他人から一方的に送られてくるトークン（宣伝・ゴミ送り）が多く、devの意思ではないので残さない
 MIN_SOL_MOVE = 1.0  # SOLだけの送金はこのSOL以上を「sol_out / sol_in」として残す（次の発行の資金づくりの目印）
 
 
 # ---------------------------------------------------------------- RPC
 
 _last_call = [0.0]
+_rate_lock = threading.Lock()
+MIN_INTERVAL = float(os.environ.get("DEVWATCH_MIN_INTERVAL", "0.12"))  # 公開RPCは1IPあたり10秒100回まで。少し余裕を残す
+
+
+def _pace():
+    with _rate_lock:
+        wait = MIN_INTERVAL - (time.time() - _last_call[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last_call[0] = time.time()
 
 
 def rpc(method, params, tries=6):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
     delay = 2.0
     for i in range(tries):
-        wait = 0.25 - (time.time() - _last_call[0])  # 公開RPCの回数制限に当たらないよう間を空ける
-        if wait > 0:
-            time.sleep(wait)
-        _last_call[0] = time.time()
+        _pace()  # 公開RPCの回数制限に当たらないよう間を空ける（複数スレッドで共有）
         req = urllib.request.Request(RPC_URL, data=body, headers={"content-type": "application/json", "user-agent": UA})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -388,15 +398,20 @@ def cmd_record(args):
                     break
                 before = page[-1]["signature"]
             new.reverse()  # 古い順に読む
+            batch = new[: args.per_wallet]
+            ok = [sg["signature"] for sg in batch if sg.get("err") is None]
+            with ThreadPoolExecutor(max_workers=6) as ex:
+                txs = dict(zip(ok, ex.map(get_tx, ok)))
             rows = []
-            for sg in new[: args.per_wallet]:
-                if sg.get("err") is None:
-                    ev = classify(get_tx(sg["signature"]), addr)
-                    if ev:
-                        ev.update({"label": w.get("label"), "group": w.get("group"), "t_iso": iso(ev["t"]),
-                                   "recorded_at": iso(int(time.time()))})
-                        rows.append(ev)
-                state["last_sig"][addr] = sg["signature"]  # 読んだところまで進める（残りは次の回）
+            for sg in batch:
+                tx = txs.get(sg["signature"])
+                ev = classify(tx, addr) if tx else None
+                if ev and ev["kind"] not in SKIP_KINDS:
+                    ev.update({"label": w.get("label"), "group": w.get("group"), "t_iso": iso(ev["t"]),
+                               "recorded_at": iso(int(time.time()))})
+                    rows.append(ev)
+            if batch:
+                state["last_sig"][addr] = batch[-1]["signature"]  # 読んだところまで進める（残りは次の回）
             append_jsonl(EVENTS, rows)
             n_rows += len(rows)
             if len(new) > args.per_wallet:

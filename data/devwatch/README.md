@@ -12,12 +12,23 @@ Solanaの公開RPCを読むだけで、認証・発注・ウォレットへの�
 
 | ファイル | 中身 |
 |---|---|
-| `wallets.json` | 監視するウォレット。`address`・`label`・`added_at`（UTC）・`source`（どこで見つけたか）・`active`。外すときは消さずに `active: false` |
+| `wallets.json` | 監視するウォレット。`cohorts/ACTIVE.txt` の群から `scripts/devwatch_select.py` が作る。手で直さない |
+| `cohorts/cohort_YYYYMMDD.json` | 選んだ群（選んだ時刻・基準・ウォレット）。上書きしない |
 | `state.json` | ウォレットごとに最後に読んだ署名 |
 | `events.jsonl` | 1行 = devの取引1件 |
 | `measured.jsonl` | 1行 = 出来事1件の値動き（70分たってから測る） |
 
 **測定に使うのは各ウォレットの `added_at` より後の取引だけ。** 後から成績の良いdevを選び直すと結果が良く見えるだけになるため。
+
+## 監視するウォレットの選び方（cohort_20270101）
+
+| group | 選び方 |
+|---|---|
+| `graduated` | 選んだ日に24時間の取引数が多いPumpSwapのプール上位200件（GeckoTerminal、キーなしの上限）のうち pump.fun 製の銘柄について、bonding curve の creator。重複を除いて104人 |
+| `baseline` | 同じ日の新しい pump.fun のプール（まだ卒業していない銘柄）の creator から無作為に。候補が64人しかおらず全員 |
+
+- creator は bonding curve アカウントから読む。最初の取引の手数料払い主と照合して4件中3件一致（残り1件は発行の手数料を別のウォレットが払った形）
+- 「上手いdevの新しい発行や売りは、ふつうのdevと比べて通知の価値があるか」を `graduated` と `baseline` の差で見る
 
 ## events.jsonl の `kind`
 
@@ -25,7 +36,7 @@ Solanaの公開RPCを読むだけで、認証・発注・ウォレットへの�
 |---|---|
 | `create` | pump.funで新しいトークンを発行した（手数料払い主がそのウォレット） |
 | `buy` / `sell` | トークンをSOLで買った / 売った。`price_sol` はその取引の1トークンあたりSOL |
-| `token_out` / `token_in` | SOLの出入りなしにトークンが出た / 入った（別ウォレットへの移し替えなど） |
+| `token_out` | SOLの出入りなしにトークンが出た（別ウォレットへの移し替えなど）。入ってくる方（`token_in`）は他人からの一方的な送りつけが多いので残さない |
 | `sol_out` / `sol_in` | トークンなしで1 SOL以上が出た / 入った（次の発行の資金づくりの目印） |
 
 pump.funの銘柄は卒業時にLPがバーンされ手で抜けないので、LP撤去は見ていない。
