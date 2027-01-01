@@ -1,0 +1,1075 @@
+{
+  "cohort_id": "cohort_20270101",
+  "selected_at": "2027-01-01T15:31:09Z",
+  "criteria": {
+    "version": 1,
+    "graduated": {
+      "source": "GeckoTerminal solana / dex=pumpswap のプールを24時間の取引数が多い順に（キーなしで取れる上限の10ページ=200件）",
+      "require": "基軸でない側の銘柄が pump.fun 製（bonding curve があり complete=true）",
+      "dev": "bonding curve の creator",
+      "n_max": 150,
+      "order": "取引数の多い順、同じdevは1回だけ",
+      "note": "選んだ日に売買が活発な卒業銘柄のdev。卒業した日は問わない（graduated_at に残す）"
+    },
+    "baseline": {
+      "source": "GeckoTerminal solana / new_pools（全dexの新しいプール、10ページ）のうち dex=pump-fun",
+      "require": "bonding curve があり complete=false（選んだ時点で未卒業）",
+      "dev": "bonding curve の creator",
+      "n": 150,
+      "exclude": "graduated に選んだdev",
+      "sampling": "一様な無作為抽出",
+      "seed": 20270101
+    }
+  },
+  "note": "測定に使えるのは selected_at より後の取引だけ。この群は上書きしない。",
+  "wallets": [
+    {
+      "address": "AYHo85J5Yky3YjJ8VifhGwyvA91GcdCxL3VgDbThkcrX",
+      "group": "graduated",
+      "mint": "5C2PmN3aHgiXLysmsWafgQGiy3znLHt1MtAKvgjzpump",
+      "pool": "Bsxm5NEDzdFV3cdpv9Ak59Fzx2C1SSKf87R4gkx5c1Ja",
+      "graduated_at": "2026-12-31T15:21:08Z"
+    },
+    {
+      "address": "F7p6oAs9JNn16N6HpWGiUS6UB6ymSDEff3Z2FCZgDGD7",
+      "group": "graduated",
+      "mint": "EsFhxXxbuvWbNUVbhmdXkCfVXV9n69ULfrHVBmiPCMmE",
+      "pool": "C2RqLk5rsfWT9Wj5vrmmUS5NcFFaEedT1dTTtEQh3JWP",
+      "graduated_at": "2026-12-31T11:18:16Z"
+    },
+    {
+      "address": "AcshqymBd68yYtxeJUveieSLPWhERuqXCqbWMi37Z6PH",
+      "group": "graduated",
+      "mint": "rVmKGZHXkAcscFKp3EKe6ehDsn9uNmbeE9EtgHspump",
+      "pool": "4YVVfuzJhdR5jGKvsgC8UFGotUwbD2kGPAQBfCVdDmB5",
+      "graduated_at": "2026-12-31T04:39:53Z"
+    },
+    {
+      "address": "EmEJeWmGHR1Bt7ww2hQtCJVzWo57fsySwp7hCxN3H78G",
+      "group": "graduated",
+      "mint": "MBcHpJ6HUkgVfWeJgUiryMBzgHLv2rEsqmMvA7qpump",
+      "pool": "Dr4SV2shW6o4NW7HHEPXzTQ4yWQPxgBTAihTguF5gJCs",
+      "graduated_at": "2026-12-28T18:51:05Z"
+    },
+    {
+      "address": "G8Jt5TR9ZhoCC6Z89M2wgXJ67GuSx3Psf3qBqRdCxBmc",
+      "group": "graduated",
+      "mint": "aNUgcuMZmyA8vYJoshBn1vtRA8XqJb1zxoH4SMHpump",
+      "pool": "5oKPr4jaMPmbXpojYAi4BEuAd8D8joxV8FQkwxUKuLqJ",
+      "graduated_at": "2026-12-30T07:19:06Z"
+    },
+    {
+      "address": "Au4U9xXzf1qrG38hgDDmCqiDCHJbwZWmB6DrKN9mkkWx",
+      "group": "graduated",
+      "mint": "CR6yCpiMQkJMWRvNz6bw3DVnUcCNYGnu8rZhNTTEpump",
+      "pool": "CqjXitNhatFD7JmCM87nQ7DcKGtmcA5EuBTyLqdYjz8m",
+      "graduated_at": "2026-12-30T16:43:51Z"
+    },
+    {
+      "address": "4BQgdWjHkxgTriiCSNV17NCxaPTr8UDKgykPwKqv3Unt",
+      "group": "graduated",
+      "mint": "no8XwMvnRRmRs9HSDPNPXWvqghp9cn49QpKyLT7pump",
+      "pool": "3cv9D6evbZzEg7rar3hkr2erPKfDy5BhjeiG2dxeNJpn",
+      "graduated_at": "2027-01-01T02:13:30Z"
+    },
+    {
+      "address": "Hx5cTeboh6EbjuGVWmiaU8bqWpThdCHV2NSNtnh9jgYG",
+      "group": "graduated",
+      "mint": "2QdssqtHorHBGmAwa65TjJ6k8K5ub6omZAYNnfdWpump",
+      "pool": "J81fjAHABpapDEUAGqxj1PhwZY3vKzR4pR9Ba2svwRBA",
+      "graduated_at": "2027-01-01T06:15:08Z"
+    },
+    {
+      "address": "JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN",
+      "group": "graduated",
+      "mint": "7UxbedeQJMkdLNh7ZRcfikVFYG56b1kMxZ7ggoaDpump",
+      "pool": "CNSv1RKR2q8pKvfJqxzEo69Xct414wEUceeYJ5YkESxn",
+      "graduated_at": "2026-12-31T18:55:35Z"
+    },
+    {
+      "address": "791VV79oy9JoCEAcp6KzyXyg2stZfDEfej5k3A9fqA3d",
+      "group": "graduated",
+      "mint": "GsAMBQpDWuZZuRyC6yGTDWUWKscoCyFjfpazoTtqpump",
+      "pool": "5eEGZpZmYsHp31AMfjEGpVCAjUngfHUDeaDgLyKCWozN",
+      "graduated_at": "2027-01-01T04:04:32Z"
+    },
+    {
+      "address": "85PD63YdAGhY5ZF3nBibkGrVeVQ8qQLVqXuEiyexQPL4",
+      "group": "graduated",
+      "mint": "AfAVzwz1m1wieeXu3w74AzqQvgisWN5WBPEkNTCtpump",
+      "pool": "EYKsrsLUYrBAXgDUooxSjvvCy1t1aM24Wa3cicQ5KVe",
+      "graduated_at": "2027-01-01T11:32:49Z"
+    },
+    {
+      "address": "5mqpHmGuMiFVuqMxcRxJqLFCgTR8xKxnNjzwPfrPZNdr",
+      "group": "graduated",
+      "mint": "9D1vMKCHxfQBju7bqTCMuYQTetGdkRZT4NZ3buHUpump",
+      "pool": "DWWGLXadcrAQ819QXN3DpY8xc3wwjFqM9hdAMo3Qvf4p",
+      "graduated_at": "2026-12-30T00:28:11Z"
+    },
+    {
+      "address": "3Gjt1TKuGeyeuaGZJ9jxamppShBugo3CqZ8jZQEm7i94",
+      "group": "graduated",
+      "mint": "AjfBxCAoJo5eJd7PE7CFgfSGgH9wsu24ta8EJ4UEpump",
+      "pool": "3AzeqhUJTyymHZibuF17hDy8ASkupgmiJAt2QWu2ytdP",
+      "graduated_at": "2026-12-31T08:09:32Z"
+    },
+    {
+      "address": "J39BkHEivXQuZXhJmDhbyi9cLD44BKFhZANnyQHdXQo7",
+      "group": "graduated",
+      "mint": "6Hk8DBCo4XBVBVQSCcLEDZfTqU6bRdP6GxL5pVtVpump",
+      "pool": "DLQ3S9Mt8LWdmbrPHaAn8Ke9sdfXj1T5tQc6Yfw9oPg2",
+      "graduated_at": "2026-12-31T06:20:31Z"
+    },
+    {
+      "address": "FB5akgunE3YonJZyLvjym4dwKRg977BdxUgTyMJqJLgm",
+      "group": "graduated",
+      "mint": "7MdSrk5qEBmfLwnbxypMJWc93aYirPhQXXnQvc2dpump",
+      "pool": "AyZSQSsx9hXuqi2n85U467Q1iHQTYVXkCfbvFm9zfhkV",
+      "graduated_at": "2026-12-31T23:30:33Z"
+    },
+    {
+      "address": "9fhRTxjTBG259s5RtKGzM6XGJHCCn1cN4o541DcouxjX",
+      "group": "graduated",
+      "mint": "EHUK2zbKeDSX3L5nJdHrRUx6Lm6Ruf2kH2mmd1azCMQe",
+      "pool": "7qLbSHWB7qfRVPxJBYffyg4EQ6QDhVqiY2XPQHpHq1Mj",
+      "graduated_at": "2027-01-01T09:49:12Z"
+    },
+    {
+      "address": "u6pJNaafrYS9XJq9NV6AEUL57KjkRUtPHbHYCXKVCet",
+      "group": "graduated",
+      "mint": "Dyh9LVDTHzvV5WLTNNGvrVQSZLZAkrCU3JPXXKpjwqKY",
+      "pool": "A1FBefbwQvu61WqD4GUKJtQ1YgyNrNk5EEZb9AwzeGXL",
+      "graduated_at": "2027-01-01T00:17:29Z"
+    },
+    {
+      "address": "6FWhUybWmnjsQ933v2r6o7bhEG5yH9g9XsV7NVWKj5EW",
+      "group": "graduated",
+      "mint": "EuZqVgiQfLCWhV4ZKHkUreYfBy7dTQN3hRe1GPZBpump",
+      "pool": "2wpEKYCoZC9VSqLWPrsfFD8VKTm2n9KvWsBZDpwRgLP7",
+      "graduated_at": "2027-01-01T05:14:18Z"
+    },
+    {
+      "address": "3jzUCXxEEP3i4VTkrKUQDM6BwVc3Uec935STtt5NbEnU",
+      "group": "graduated",
+      "mint": "5Ci7esgnsbQHPSpVvU5ArfnpejqhpyUHT738dxPtpump",
+      "pool": "B3afM96xamSDYyaoAhZxwjg3FnVxLunxw2zaRXheUxSQ",
+      "graduated_at": "2026-12-31T22:48:47Z"
+    },
+    {
+      "address": "2ncX9WTBgdwKvBweavG1KFTpwHDWmx7NUvLsfmDLEcgS",
+      "group": "graduated",
+      "mint": "2tppDeAK3hDK9Bgo9MCV15YDBzp1DdtEKRpKW3Zapump",
+      "pool": "bSN4En1PM2dpbDeq8ViF7kuQNAY3JLL2ZJ1iR4TGZq1",
+      "graduated_at": "2026-12-29T16:45:56Z"
+    },
+    {
+      "address": "H2MW68hq9ivriqPktzPHniqKh4EEPgfC7c8PZdkM8StA",
+      "group": "graduated",
+      "mint": "GGmC6jX4Wo2mTScfCHK8KkcPBhPGCHr6c2sXvPsypump",
+      "pool": "DttaJgRWqXd9fPxwjjpB79aVBtNC65uxyR7kHAvNBjMu",
+      "graduated_at": "2026-12-31T23:53:01Z"
+    },
+    {
+      "address": "9xvKiejmAVvDh1uihiyfkZhSC1TqBQsUwsssovr9k6qo",
+      "group": "graduated",
+      "mint": "44bxoZeit7c2DJsXRSy9gHKZjjW5HsbRphHwXTg6pump",
+      "pool": "G7rWLbt6KsNgyS7Hjj9YVM9QoNiZCv5EFgpVE3C62QMx",
+      "graduated_at": "2026-12-30T18:06:22Z"
+    },
+    {
+      "address": "98ATWtvu4G1D7sWk6psAGXyDH4hP3TyE9YAvwCKx79cR",
+      "group": "graduated",
+      "mint": "tj6pJuu4KU2SfiPWNJiKXKzu7UUGbRf5WDDm7nopump",
+      "pool": "4Ksz6X1bR3rDEFeFL9vZ17pUcbsHfmY1XB2r93AhmM6C",
+      "graduated_at": "2026-12-30T17:03:25Z"
+    },
+    {
+      "address": "6Phafz5q99counkbMWBRdccf9AC1Gmi5WyJmBu2MprJk",
+      "group": "graduated",
+      "mint": "Dz1PP5b9ZnyiGrowD6CWc8PmfFMkdABBdapmZt3apump",
+      "pool": "E1ppz2gQW7iy2BSuanEnvmFPuE4GkVH1VmqFkRmRBqLQ",
+      "graduated_at": "2027-01-01T11:26:11Z"
+    },
+    {
+      "address": "CMXEsyMRQmS82qPmMq7mZkwTs1vMAvM5PTsTmmwMpTYn",
+      "group": "graduated",
+      "mint": "8WUHbm6582LAGJzXFwePBbBtVTDbj5G1XE4XY3Bopump",
+      "pool": "9pvDYju3ytb24MX14z8YC8GGsbw1fiuFLxXhGLbWMgtq",
+      "graduated_at": "2027-01-01T03:44:22Z"
+    },
+    {
+      "address": "F95SH5VBAJF14UmpbcsacjoTieGhSc17DHBXayHGACAk",
+      "group": "graduated",
+      "mint": "Nhg6yPrqvaBm2FvyZpyZamSU9ZVFa36fsZwvCEypump",
+      "pool": "5nrpjXAJptP2FvyHqn1PtYuRcCCQ3UacxiNzUAHGgi5u",
+      "graduated_at": "2026-12-31T23:03:30Z"
+    },
+    {
+      "address": "757im2MBi1KNo6NBvZhLqU5b1QMFxGAaJrkiknQoFxrN",
+      "group": "graduated",
+      "mint": "BDNTHystfZsb28irpUcwmyumcqgmsaLZYYUWFBZhpump",
+      "pool": "FKw9SX6JbhfTgTULAB4vre2srJ4SF2BHCq9jiiRdmGXm",
+      "graduated_at": "2027-01-01T08:18:30Z"
+    },
+    {
+      "address": "C2M9rYKX6kWLkLY9RafBGqzNNTNtpEEPREaGA6jHonPe",
+      "group": "graduated",
+      "mint": "G6vGkuDZwr5LkmXhenmZfYZAdd587eTcGYbhzK391y6T",
+      "pool": "7BPuBbEdd7PQ1Mw3ZBHspb8Vha211tBLvc1hR6yuh2oe",
+      "graduated_at": "2027-01-01T00:02:36Z"
+    },
+    {
+      "address": "G8cGkwzYBYLj313KxyRWH6vRgXSorBFjaLtRbsozDHo9",
+      "group": "graduated",
+      "mint": "DWXWcEi3KKPziw9EfDT2UV5j6tDQYBKEuLxwQ3C1YDEg",
+      "pool": "Hn3JeUMzv9VTxvy697khhjTPnDhibEf7yXXuGMmaEkEC",
+      "graduated_at": "2026-12-31T20:02:32Z"
+    },
+    {
+      "address": "4eXnSHNBuQvU4vpqL3cUYq7rrMs9yU9sBkvHnsbPB5gj",
+      "group": "graduated",
+      "mint": "HE1eE6AGYC4f7wrRUSdzSqGK9x1AsnCPA85jjP9Fpump",
+      "pool": "GDYJ7L6dy6PgEfuer8pVN9MumoGMnhHJQzKDbxdD2i3N",
+      "graduated_at": "2026-12-31T12:18:22Z"
+    },
+    {
+      "address": "i96YdTLaVu4L89xjnTC9HBQay7gvWibDPkm8y3HdKpB",
+      "group": "graduated",
+      "mint": "CHnAHUjXFY85wfd67QcyLobkFvhcMg6nfQ7wfnoqpump",
+      "pool": "3YswiqACiJAGteCMfDPuwbdgwrr3KCoVxLZ57QdEzggQ",
+      "graduated_at": "2026-12-31T16:35:16Z"
+    },
+    {
+      "address": "7TzrAiDgyKT4HVNL2MKwK2t8wHaGHi6FPK9Ch6bP29YW",
+      "group": "graduated",
+      "mint": "312Lt4DRPyEtwJZCuKqWTBrcFeCHQvRXMnZ6natZpump",
+      "pool": "REVwrVR5MCuLqmV8i2oQnvxkynjjiRin8AgCYDDd7xj",
+      "graduated_at": "2027-01-01T07:30:24Z"
+    },
+    {
+      "address": "EvWNZSP3M5BEkNLRoNqT9ruBEHgDAYjTPqjgWU8MQy5i",
+      "group": "graduated",
+      "mint": "r7hxw3eRH2v7ydPZMoenctdHahUjUooyhBbrX38pump",
+      "pool": "9vTHooixHx1mmN26AhN16a4qeEY29rehQwzUuFhyfv3t",
+      "graduated_at": "2026-12-31T00:16:03Z"
+    },
+    {
+      "address": "9URYY2UV5QzfNN5rB5hBJ9a3giiFZ4G5vgLJVbynUzvm",
+      "group": "graduated",
+      "mint": "Avn8xi7uKaASfmeduDMCo9woZRXfNVqCMQ7iQ3n8pump",
+      "pool": "H1ZoFacvDmpErRgmXgGDvQfU5bxMMrS9nAQ29HypCjEs",
+      "graduated_at": "2027-01-01T11:48:21Z"
+    },
+    {
+      "address": "Gwy3NSLFduMQ1HQk2sExSN3fyDTou3tvgBZZNcDMzpqE",
+      "group": "graduated",
+      "mint": "9Dhqtqn6CbMobNBcEZVDD6MUNJjsxdx4RNrtKWAUSoLC",
+      "pool": "3EEzxPgc5z3Ezx1YmqmxYEko96hohke8DXpNQAq9qnTC",
+      "graduated_at": "2026-12-21T00:28:28Z"
+    },
+    {
+      "address": "7GWPs79FT7ZeoZHVicKfCiuiyPjmGAsAGibw7kf4ncfW",
+      "group": "graduated",
+      "mint": "EC4hv3SRQbB5NFdrjqaQ7WA5yVn6BkY1TqUaYirFpump",
+      "pool": "R12z9ksZ14XFmBVi2CLw5ZNmHrv8aecGN28rxMrDgeZ",
+      "graduated_at": "2026-12-31T05:20:32Z"
+    },
+    {
+      "address": "942YzXqGPrQiiQ5bTn8pbS2Qt9bWkoX9x3RofZiEYMEx",
+      "group": "graduated",
+      "mint": "2pSytQbuUfrsfYMYrEUsw7snFiVVjydMkB6VnBxEpump",
+      "pool": "9EK8ogJy6oA9GtpR7jh2xFa98tCTxyB96HwTtN1DKn19",
+      "graduated_at": "2027-01-01T06:59:04Z"
+    },
+    {
+      "address": "7bVEDN2xKoC6s4SdCGnAX92g3CUDkevuexyUDrym4ces",
+      "group": "graduated",
+      "mint": "37us3o8MCt1wSdd3ivpgg18F9g3ZGHyPShWQztNUpump",
+      "pool": "7HkaNWyFaPGkQtXduPE57RNnVqYrSDLLWJspD4K2BxSW",
+      "graduated_at": "2026-12-29T17:25:50Z"
+    },
+    {
+      "address": "FfGVvjgnqm1wUWcMXECJaDhnUDAWPuP2mFjQF1aGV76b",
+      "group": "graduated",
+      "mint": "ApTakKtThdVpUVJksBcqapF8TPyC4ghbViihUpWUpump",
+      "pool": "chsj1qm1HBaCbfhXqSC11oWccWBwVjii7fNr8hATsmJ",
+      "graduated_at": "2026-12-31T12:22:56Z"
+    },
+    {
+      "address": "uatQWmjrJaix7x1fbuPXyYGeFKCrypG96HvXJb5xApY",
+      "group": "graduated",
+      "mint": "8LfGm2V7n27JRxdNuJsWoWJxHCwtDGZUxU3SU1wpump",
+      "pool": "Rd3cUubAvp1V43QhGGsqunFbpSDnBU8a7iykyVM5CDN",
+      "graduated_at": "2026-12-28T03:43:48Z"
+    },
+    {
+      "address": "2UiuDHLyDn8nSnX8jLVeuPtPjKpFCnPn4dhE5Qu4FZ98",
+      "group": "graduated",
+      "mint": "H3FH4rThQxTukzh9LDHqRtVQpbmohJ72twfMSyLvpump",
+      "pool": "D2NAWFuLdsSd3zFG6qVGmpL3goPt6rJD9YLKve1eVLVa",
+      "graduated_at": "2027-01-01T08:40:05Z"
+    },
+    {
+      "address": "57gnsiB4Dxq1rGiCSBMjqEAdqRF5oxMhFJiApF32weiN",
+      "group": "graduated",
+      "mint": "ASyoF527cGK7qizCiWpRycNPqXKqqkNhe9ExQ9pXpump",
+      "pool": "7cGK9fLw3z6tovBKTCwigZBPYkEKEzaeCqJyRhsN3TL6",
+      "graduated_at": "2026-12-31T11:40:01Z"
+    },
+    {
+      "address": "4mv1uLTXYQxny5HihKsaevBNvSZDTtCQNRjApCjyLwgC",
+      "group": "graduated",
+      "mint": "6QNzNyPq7bXm8T3tz78Kz9u1A5ak6pk5SALMX3Nh4b5z",
+      "pool": "EmWCCny6jpLN9ncL7wTL78Fp8fiB9P5SbjESNTM1x45S",
+      "graduated_at": "2027-01-01T04:39:19Z"
+    },
+    {
+      "address": "2oFSLuLgjyLgiT2C53Eoyffd2TdwjKAdXtT5H1rD1QQT",
+      "group": "graduated",
+      "mint": "6n4ev4EuFt4E782kJm4kg4D1ENVJmPCzwSA9WiqaGrHh",
+      "pool": "3MuAdn4XziMwHBuj3eheBrZPuKUpAmPF14SK1zwzDJoJ",
+      "graduated_at": "2026-12-27T20:17:35Z"
+    },
+    {
+      "address": "BWfGw4dknvGsrr7VxpF9imtLaqi7C8vFwviWpURwGh8N",
+      "group": "graduated",
+      "mint": "7vot5ePUwwmYK3oQme84nmAPB1S7ggcMkbC2gF2fpump",
+      "pool": "5JTt5C8V2RSNNAF1J1bxUx2WW8M9Ysu1f2fWK85r4iij",
+      "graduated_at": "2027-01-01T06:46:30Z"
+    },
+    {
+      "address": "XH8Era9K1DnYyC6EdVzCmZLCbutUpq7kmUhkdBdasU3",
+      "group": "graduated",
+      "mint": "4fYsVrTny8UvQxo29W8phB4Rzv6JMpQfyJfqjZmMpump",
+      "pool": "2PzThowkoc3kP5nYMDKdfuQ3E6p5tCHt5n65u3cNQnpY",
+      "graduated_at": "2026-12-31T16:57:58Z"
+    },
+    {
+      "address": "GGsBLzENCpCWgHu2rzgFqb567DoGozxbPjrPmHw4Ug7v",
+      "group": "graduated",
+      "mint": "5LjoYe1qQHfPYHXTRix6wkCg8qM5rfPVswCED4wupump",
+      "pool": "2qaxm32NJfB3YsPQ75HYGSZCxvcoCdAqKeRSCXpnEFh5",
+      "graduated_at": "2026-12-31T08:11:12Z"
+    },
+    {
+      "address": "UhmLtrRgr1uP1QTzyQxoLMxhL6G4ovaid6rKELyXsp8",
+      "group": "graduated",
+      "mint": "4fuyVL9NGHRemMBpacpJBCRxvrZGfSmajPV2m2Z4pump",
+      "pool": "AFfUx5yjjmfxaejMwQ44SzhoVf5jUUt6X7Zx4oJ4biep",
+      "graduated_at": "2026-12-31T11:49:56Z"
+    },
+    {
+      "address": "4RpD9Syd5ATTnRayyfrvWSQYkBa1ezZQcHn7mbhmgiiH",
+      "group": "graduated",
+      "mint": "8FUpBt5RqkbdJuXoiuSqtYKMawhARDT5nURcTJthpump",
+      "pool": "GcEb1CyiYnJjy6eU1oVqSbEKvYrpuDNSLX6Kr5oikMaX",
+      "graduated_at": "2026-12-31T16:38:35Z"
+    },
+    {
+      "address": "EB2U7eaEuMvD6gQjwU2hcFiTAcgzU7YcYW7TjfU3ePtr",
+      "group": "graduated",
+      "mint": "kYviW4zcJdkZ4ChbCurxr1aZPKCtSgWwLgqceqjpump",
+      "pool": "8hQmHW8rAgQ9DfkQGJVr7qTr9WgAUG5MazYw3963phL8",
+      "graduated_at": "2026-12-30T04:45:50Z"
+    },
+    {
+      "address": "Ezfbg7vVac6n7iWErZN2oaiQBTkN2kbESuEpePcLnzkG",
+      "group": "graduated",
+      "mint": "5YE3wKbTJouRucsHUKVbmwYfsMkhD8tL2Lj71Hgtpump",
+      "pool": "6mcEfyXo1FoE2858ggKHkfmfFsfgj5S3uZfjxAQe93Go",
+      "graduated_at": "2026-12-17T21:05:19Z"
+    },
+    {
+      "address": "4s8QF6p9r5zVXDu2VmZBRxDJSSmDnBZsvGSi9YKDGNy7",
+      "group": "graduated",
+      "mint": "2JABX3mHJEhEQGnNcR8peWMBZfnKhETY2desWZvWpump",
+      "pool": "AvbUGi9zj6jwN9s75hXDURD3zJaHUyAFy2fyXbeV4GhJ",
+      "graduated_at": "2027-01-01T07:49:34Z"
+    },
+    {
+      "address": "Az2LeokKR9Fm1zUuLhAJ7GqvKLu5EJQ6wHUWAdKAS9Wm",
+      "group": "graduated",
+      "mint": "23Wg3d5EPozKFbswKe14sDNLAxRJsxNkABT485rDpump",
+      "pool": "CA92awhjSRPdcFATzc8imxMjwvrYb5npeodmSXVMXp3W",
+      "graduated_at": "2026-12-31T20:13:58Z"
+    },
+    {
+      "address": "Rha7xZuh3T4mc2Wwn6EhPDni68JYKQ4f9wtb1UmTga7",
+      "group": "graduated",
+      "mint": "h7qxhEicb24d8GzDvZakikZicsdwDEVyzwvKQjypump",
+      "pool": "AzdiJFMVeWCRNqTStPcLHfX4EZqJPYMXLqKMaDzbAzAg",
+      "graduated_at": "2026-12-11T04:06:52Z"
+    },
+    {
+      "address": "8RPKexe4EuRUSBF2mrXpx4QStjGfPZY9GYXWWguMhmSJ",
+      "group": "graduated",
+      "mint": "4GKiQSEWPvEdHq9jtHgECk9ttHxMvrLEwmbArQBH1Gpw",
+      "pool": "62rU73xaJFW62UjXVZWdUqHr8AYKjuUEuqM7jxmLEaF1",
+      "graduated_at": "2027-01-01T00:03:41Z"
+    },
+    {
+      "address": "9ovH7cKBiZ8oXG7ZQ1ciZW9V9hSB8NRCRPvm5bRWrsXi",
+      "group": "graduated",
+      "mint": "7ZYEM9jHZnWEcG9ZPkvMs4PntYVCaAtgiAoPyodMpump",
+      "pool": "3aRWEAEWxVE9nymUgEabdNHgY9J3wLrRiMXe2brwGECf",
+      "graduated_at": "2027-01-01T10:27:12Z"
+    },
+    {
+      "address": "GLQoV1j9h6G5hFewnmh2xQX84jJQ2UXUSy6675XzcnCf",
+      "group": "graduated",
+      "mint": "Gx3LV2cSzMMRtg7YVfihyfvKoC5KWoaKA4tRcPhcpump",
+      "pool": "CLfLJ2mrWXdTJXAyEPTBDYD35tWz3SickUCNeKpcG6NN",
+      "graduated_at": "2026-12-31T18:07:56Z"
+    },
+    {
+      "address": "9wgvwps9qK5jNniC5RJdrYCfaV3CLKTnxYVqBjXwegEV",
+      "group": "graduated",
+      "mint": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
+      "pool": "5ByL7MZoLABYnwMPZKPKjf4MGkZ7FeBzrAnos19Pre2z",
+      "graduated_at": "2026-05-01T00:00:02Z"
+    },
+    {
+      "address": "69aiAKU3uJMxMLRkUEGFNt6nQ43PiVimE4ZbErJ7VSM1",
+      "group": "graduated",
+      "mint": "7QGUEj4ZUe4teAmEHfN3YFAEJTqGdRUjWwMaZs7Epump",
+      "pool": "2HmG9mSdSeb26DD2X3gQWctjWAfjAyxhtJDiLKQdRQ78",
+      "graduated_at": "2026-12-31T18:26:39Z"
+    },
+    {
+      "address": "3EuxoE6Jdn4aSb5uMkVz4x6eZjd7A99yR4CG6oh4U6nM",
+      "group": "graduated",
+      "mint": "4az1CQzkA3sW9TgE8Pw6Her9SZppzCDG8vMgD61Epump",
+      "pool": "8VGbcJgBnuD1ZMze5c1d4BBVMFVF7GXMmKcGFttEwrrt",
+      "graduated_at": "2027-01-01T14:20:48Z"
+    },
+    {
+      "address": "FPfeTfykX9NJzYhQMa5DZPyX9dmQE8JkKv6wZrUXsqu4",
+      "group": "graduated",
+      "mint": "A8cDA7jpP7dmF7EB6pmfQWXVoLbcfESfUNwzT4gjpump",
+      "pool": "9L8Zy17oVehwux24xYSPVYddAaBswp3drVQ8cDWz9nio",
+      "graduated_at": "2026-12-31T22:39:52Z"
+    },
+    {
+      "address": "9UngSNvBifzLwXZRptWVNGJDXKKCrdhze86TFcXHi1Ey",
+      "group": "graduated",
+      "mint": "FCHZW17ckPQUnSirpC6cj4XESgcsoHBhiujWuTZFpump",
+      "pool": "AkF4WKrs8G5Ghenwe4feS7bCEz4dRixCuQoHrDcbijJ7",
+      "graduated_at": "2027-01-01T00:11:23Z"
+    },
+    {
+      "address": "ATaUYNWy3Y8ag3xKeevVbqF8udFYBF8Hr1ujtgSv2K4A",
+      "group": "graduated",
+      "mint": "5D2k2qDJ2n158jKZR7z7vUAeRhxpVc92PzjLgpRmpump",
+      "pool": "9AAwtvW8cUG9YosLdkPL51TczyGnE3jPXxNxf7Zz2VZo",
+      "graduated_at": "2026-12-31T16:11:24Z"
+    },
+    {
+      "address": "G272p6UrFKhgUtpnyJahfCiqhGUmoCPbqXkC3NAF1YjU",
+      "group": "graduated",
+      "mint": "GntEKXpUQeGSyViPAX2ym5bEYW3HTgtN92DZueFipump",
+      "pool": "3oU7LzQwaWU651iP4F2397ST6BhhJU7aX77nVshfV5Ya",
+      "graduated_at": "2026-12-31T15:08:49Z"
+    },
+    {
+      "address": "4gGsnmRfcLsDwTsqDfqPUKgZTvUaiFH9B1K34isnAckW",
+      "group": "graduated",
+      "mint": "Dw6jWCK37paFMkwtN6A3sw8vLHRB3aL6ZCmXMXUg8eSS",
+      "pool": "4GcrkeUNJmtVJgUEQ2JSFyxJrPxbCzswMRDc6H11x1fF",
+      "graduated_at": "2027-01-01T00:24:54Z"
+    },
+    {
+      "address": "23cgdhkw88w3XjzqCLCxNDEyc6AABQAWMJTJvYV8WtZN",
+      "group": "graduated",
+      "mint": "25m2xVUtaSWE7ACNrgKSRigkL61mbXwCFn7M5o3qpump",
+      "pool": "Ha2HMcfvfrE6UZYy6w4ar4CkrptFbyGJkeGi3mCRhuDz",
+      "graduated_at": "2027-01-01T05:42:53Z"
+    },
+    {
+      "address": "H669wHWyyZKfAEzdp7DWzsVsgZwpWt9ftEr3dr4dbmH",
+      "group": "graduated",
+      "mint": "DrjNergPdELqmrdBt9MzKU97W3uB7LnGZup8NkQyiJLe",
+      "pool": "FdXQ3sAAVtY4VrsV1UeXdQd5LH25j7rjvta3ASHtnEi7",
+      "graduated_at": "2027-01-01T02:03:16Z"
+    },
+    {
+      "address": "Eux6NPgMRtLNCjbnTBxQV9WkMjWjZd1vMLtsyH3apK9C",
+      "group": "graduated",
+      "mint": "94wrpS9bMYguPRPuPZt8TmQN1YZ1avftpUvpE9m6pump",
+      "pool": "5Y6QbXd91wfxqc5xDxuEwuSPtN4wVVrmp9WNzrHcH6nz",
+      "graduated_at": "2026-12-31T16:43:22Z"
+    },
+    {
+      "address": "F4BzPEE6Zh7QHrhnQTUdB1yre1Cxk3iVqzwCa2mEURLo",
+      "group": "graduated",
+      "mint": "bBZA9biDaEKRRT75bLfCWdyWcb1zd6K8AkfcXRQpump",
+      "pool": "CRtSqs1DB32jLoRD1BHqWjALoTpmMuj41JUw6xKqTcZL",
+      "graduated_at": "2026-12-29T17:24:46Z"
+    },
+    {
+      "address": "HTDC1E1ouf7X99Bt4DHP1CvuPHuRUKQoygier3XWbWks",
+      "group": "graduated",
+      "mint": "C4hPjcK4Bfcs5vrj5TYExkxFLvKE8wMSGgyHUbwpump",
+      "pool": "GbzMMSY4bx6MqUHi8nZ943Lfh8SAK8we5JV2DBuNh6QX",
+      "graduated_at": "2027-01-01T00:46:44Z"
+    },
+    {
+      "address": "7KFTKwZdMrU2kgam5UHbpkPzPqJkM6KBgcVhR9Zz4h7x",
+      "group": "graduated",
+      "mint": "4ZzxVoNQDVwLAGBiQ74HDS6bWtJAdfQXwAJ2Lqkrpump",
+      "pool": "9aAUAfZfJnBC7GRd4E4KHpuMxFLaxqYNnJ7zeGs7qgpF",
+      "graduated_at": "2027-01-01T13:38:46Z"
+    },
+    {
+      "address": "LRzNHAeyx1a6R2FJN8tcP3xqvxDdNp5LEtbPKB3hnWt",
+      "group": "graduated",
+      "mint": "gwcF9YUA8MUvAko2kP3wUp86emisNjgAkYGquwapump",
+      "pool": "EbNBBvuJLsV6g7rr5uKhd3Ddsr3wzzZS5HVf8zfmbmZQ",
+      "graduated_at": "2026-12-28T20:28:54Z"
+    },
+    {
+      "address": "Ad4vPhVM9KRDbqpFM641H3MAbVoPagpzM7pjar1fxoa4",
+      "group": "graduated",
+      "mint": "6MSpyx7tvRpF9R65iciRkohnHbDPbLTi4ysnt9eCpump",
+      "pool": "9CAHmwcvdawDY9dYeYttAAmgdjwAZdgJ4mrKiZkNr2D4",
+      "graduated_at": "2026-12-31T09:19:46Z"
+    },
+    {
+      "address": "75qtEkxBqFYwBDEHaGuVvSoAXqFiBJRahXa3vYeHuZc1",
+      "group": "graduated",
+      "mint": "sZhAgJjp1U6DrWeiPM5jFUvgb49Zke2DTM1St8Hpump",
+      "pool": "3hjdYoLAuwmQAypz35hGs2bxeLX6ycgjqcJGS6KwQaDJ",
+      "graduated_at": "2026-12-31T04:42:00Z"
+    },
+    {
+      "address": "BzNiEjdvqs7ZWGHsU5HCs1XqP9f7cX4rk9GPrv6HG6dA",
+      "group": "graduated",
+      "mint": "FANDAGDS7ydEaL6Yx6cGR7PcmWcBtSMzKcxetoUopump",
+      "pool": "A58MisETR1jjz3UprgkSVZKbfX8nZroKJsxcgmTHmMDh",
+      "graduated_at": "2026-12-31T17:59:00Z"
+    },
+    {
+      "address": "EeTgtekCV97eZ3hiAXpEN4LJJMv48oUHdptGDj5ezEHU",
+      "group": "graduated",
+      "mint": "LvHwKM8um2YHShE2Mc56m2fnGSSUrDHc32bekampump",
+      "pool": "5saxG22ERwTzfurX6rvHKqGtzv8cPRRS7wCWpNvw9H6V",
+      "graduated_at": "2026-12-26T07:57:31Z"
+    },
+    {
+      "address": "moM5v18KxRyU6SEEhiecWcdusEJZqJd5UZW9grHSEtz",
+      "group": "graduated",
+      "mint": "ieCt2gGJFjZ6sPkYB3HtXuG4tX9vr2zzxYbAPEbpump",
+      "pool": "FasYMYLrh9NCduCZ9hF9DdGUeaFvw3Kyx9h6MWGhrNGB",
+      "graduated_at": "2026-12-30T05:26:06Z"
+    },
+    {
+      "address": "3wGnhVooZB3QVCJ9BEVtgo3ToPpMeJtmcMXN8wZjtqQF",
+      "group": "graduated",
+      "mint": "3az4o3xKsozgLHaCgarhnsEpG1aUJ58Nfm8sVoe5pump",
+      "pool": "ANLg2s6EquD4bz49zPsbMQFZTySKmABc7Gk4gHvA79Zd",
+      "graduated_at": "2026-12-31T19:33:03Z"
+    },
+    {
+      "address": "Bqtq4EC9FqfM5i8ksgB9Uw1T82h5xDbSw8GmUNzFB37y",
+      "group": "graduated",
+      "mint": "E3UbN62trc4FHJjeaqsqJamAAdiFRe8w2QLT12Spump",
+      "pool": "2zjwUwhn3v8U4gJJToFgJZJWv8THptRHCD1kKw5ckqGK",
+      "graduated_at": "2026-12-29T13:00:07Z"
+    },
+    {
+      "address": "9RqoLW1RyC2a9zqBj264ENLTvrZ3REoa6Av9n3gW8mz5",
+      "group": "graduated",
+      "mint": "Tqj8yFmagrg7oorpQkVGYR52r96RFTamvWfth9bpump",
+      "pool": "F42tZnKPavq1VUcrL6ymhc6YqVpt84fWwgzbNTv2wb3W",
+      "graduated_at": "2026-05-22T17:47:24Z"
+    },
+    {
+      "address": "AcDfocdvzNnCLkJiRQit1V3bJdWn1Y9deecVKVJiBCu",
+      "group": "graduated",
+      "mint": "frc4bwMFYS12RWA62ZQuEycoU5bABDHcR4cdhCSpump",
+      "pool": "M7AUNeXxuEHMBWhcWSXtkEEG3fnzUwS9vpY5wamCfEG",
+      "graduated_at": "2026-12-30T17:45:51Z"
+    },
+    {
+      "address": "6sXuRHBHzTiTsp6MqUPS3Ceae7sghY2gbzuXHg7jrCEK",
+      "group": "graduated",
+      "mint": "HDHJsM8GWsnRkhX8wgvDknFs152rfUQhVet5YTKPpump",
+      "pool": "D4uzPvw2nTQnHuzH5FfvebCzHX8QFaAsXu2dUu7jxjYP",
+      "graduated_at": "2026-12-31T20:16:02Z"
+    },
+    {
+      "address": "A2rcuzRv7tFRZumhyPab4j7HBx9W3b6jupPxvQV7JG2J",
+      "group": "graduated",
+      "mint": "8Jjes3R54vGJhBQZyttkuBNBF2v9Lwg7YV9bnkYy5gvp",
+      "pool": "3BnaVkWUrVqLT7MD8GrXkYmpJ3FeYNbfNk434KzCgZu5",
+      "graduated_at": "2027-01-01T08:38:25Z"
+    },
+    {
+      "address": "8SQJ9Pc8kryYKWmro7wGX5NRpDp3sxJXoShWy9WfMcto",
+      "group": "graduated",
+      "mint": "BSGwzHfZsxFKCihMK8AQszJ7WFe6humSWtRhfY4epump",
+      "pool": "4LnYijwdyLUwRMnDyPRJkXjJoditQFLycRmJDcXHiymk",
+      "graduated_at": "2026-12-31T21:10:16Z"
+    },
+    {
+      "address": "2zcpS5NGSjaEzeYeJWFU3XfzCaQ94m6keBdaE6nkrngt",
+      "group": "graduated",
+      "mint": "EBSikiCbbCD9gPwdWjk2ufUA9CGRX727FfZqVEwmpump",
+      "pool": "3ThFMG7WcXZV6WnFkfqwuhxtzAot5rvt4cdg4YvPpHAM",
+      "graduated_at": "2026-12-31T17:27:09Z"
+    },
+    {
+      "address": "ACN1xYQqDm9Bnm52NdoF9RpAvPi6eqBjzu6keeUpFaZq",
+      "group": "graduated",
+      "mint": "4xiJeoxuZxuHURTLWfWtvbNdbhz1kEAPjPh7s7Zcpump",
+      "pool": "DVQuMJ4m3wk5rRnWAoSG8TUsVG3BPZUTFhmraMkKySZS",
+      "graduated_at": "2026-12-25T23:19:12Z"
+    },
+    {
+      "address": "Duz8rZQqpZVWsAL3fWxZWZLocdV5sJf4P2q1JcARaUDW",
+      "group": "graduated",
+      "mint": "FzdoA2vUmvU9z38buY2bZLYpYfvjBnZFdF8LhjH6pump",
+      "pool": "3X2AFjwuao3iTWwNduc2PEbwC8SqgKSHJsgnc3MjBQkR",
+      "graduated_at": "2026-12-31T21:24:30Z"
+    },
+    {
+      "address": "9Ai7aXUAx3Xu8TpquJ6qCL3yVLZooTUbRXtHqY64E9zT",
+      "group": "graduated",
+      "mint": "AHs8AYAyEQG97dFy9ea7YrNiEWm6UEcQ65GZvagppump",
+      "pool": "6NGaLuqmQwFKXGrDmS21rgwK5F1NhUMhNWgSALZgnMz5",
+      "graduated_at": "2026-12-31T22:33:57Z"
+    },
+    {
+      "address": "EgUQs7L17bN2cqytBPf3jGxzh62eBeby8SF5AKzG1q6A",
+      "group": "graduated",
+      "mint": "U8QQzzWpmqc7kFApATnUZuoWajLuP8qnNFaaYSnpump",
+      "pool": "2AhqmQeALGSUQfWyN3LKk9ByLzJzKhDyLS47AnxrMAkw",
+      "graduated_at": "2026-12-31T09:50:51Z"
+    },
+    {
+      "address": "8m58tTSBkaH3URiLJ2qrTiFLQSPhxLhGUm9GA45zCbYU",
+      "group": "graduated",
+      "mint": "QCgHpjSkWzXGB6jTSZXfQSLHnqmdrMAqKRyCGRRpump",
+      "pool": "Ey5T6T1VsZTzDJxfzaNHYuptbPRr3fqMudpPoYbtwe7W",
+      "graduated_at": "2026-12-31T01:10:17Z"
+    },
+    {
+      "address": "EV8DS1CXFRB6jNNuDtmHoCc8Mb9neDScQzh6CZWnR9KR",
+      "group": "graduated",
+      "mint": "EWsU1D2S1Z5Uba2UBY5ADS9NTmRtrAqenp15JJQZpump",
+      "pool": "Fg1mvYbUr9Hb28qjk7ttRbpgrHhoAW2LqgRybf93aeJ5",
+      "graduated_at": "2026-12-31T16:25:04Z"
+    },
+    {
+      "address": "Gvma6pcnGxQiYGdQvy8dNWeCD77WDQZ4tQwktwtiW82n",
+      "group": "graduated",
+      "mint": "6UJ1LNPveCJiw3jHrhs4327LT7BFjxGuDUCKSDKEpump",
+      "pool": "34Fvxq7rrXfWmfBfAkfYVHYooCwB5vAMFhTXnJxXajPk",
+      "graduated_at": "2027-01-01T14:27:50Z"
+    },
+    {
+      "address": "46R5RyEuQGbWs1SjQ9euCmvmVL3DaWw2DwaH6merwcUA",
+      "group": "graduated",
+      "mint": "9MX6LvQ3QSc7e7k1jNGg7xVzmhjoqTWTVVVndUNjpump",
+      "pool": "Bwt31eQtPzksWjWtYEgDgBayjYodVj6YNasU5vewqWvS",
+      "graduated_at": "2026-12-21T14:00:01Z"
+    },
+    {
+      "address": "Hw56sWbg5Zv35YZFvHb7eBQH4KSxJAdPjhznfr9r3vk4",
+      "group": "graduated",
+      "mint": "2JoDV5dfDCzUkweESMfA1WYfKbSWgAjJ78BdK5x2pump",
+      "pool": "Hx4EQ8NZMqvzkxDxvRqNfk3bknkCqMzX3fqNxDDFJpSE",
+      "graduated_at": "2026-12-31T16:08:42Z"
+    },
+    {
+      "address": "Z9pZwu3ZWR8pHMrXWXoXcZWK9tyvQuAM2bJvNT45te2",
+      "group": "graduated",
+      "mint": "J7AjYcmTZcFYZnUhgYuzLjUtpVfxAwfkwQpaPuuKpump",
+      "pool": "2Kau23mJ1F1DXdASnRvTDgZwbNWHEZqCH8BfRbSKtuuF",
+      "graduated_at": "2026-12-31T16:24:03Z"
+    },
+    {
+      "address": "9gaeSLTFaRSwBv6cabLzRFRBpczkSDgx99g7NX9DAvDb",
+      "group": "graduated",
+      "mint": "EGwxEnXDaaywQpcJqEGwQpBBVQaGmcAzCHjUKTupump",
+      "pool": "6xHHTU1YpFFXCACmzk3GbSDNxSZwyhmdnFnyejCHRcPW",
+      "graduated_at": "2026-12-31T15:05:06Z"
+    },
+    {
+      "address": "Cnec7RJJ9YH2oxdpWhUJpGhyGt4pVssbNEzGoNRGa66a",
+      "group": "graduated",
+      "mint": "2uzjcGz4XT3oZpTPYA7G4qQRYNthzoQqTDn1E69Mpump",
+      "pool": "6M7M6veoWkuk6Ckppqap9jkPYrWzunwwmNwbGMAMKRuY",
+      "graduated_at": "2026-12-31T22:27:07Z"
+    },
+    {
+      "address": "GfisqKKYAN3fFUkzLFpQenr1L3PhdJVBMkYE4LvndS87",
+      "group": "graduated",
+      "mint": "5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump",
+      "pool": "BUMh6YebpBvAh4by4oTGJUvzQ9CvH6dqPgrZvXFDMwC1",
+      "graduated_at": "2026-05-01T00:05:27Z"
+    },
+    {
+      "address": "4uuEvbfk2vhSaHwpquuNzkKvZ8CriuVcfwHxT1qewU5E",
+      "group": "graduated",
+      "mint": "H3GCCB2XyjsHAYELxtoYuJEqxXqDQvXUEDtwdFT3pump",
+      "pool": "Ggp7xz31wpVtz2fL74r6NMbWyDJtXkJvjLDdvjfFxMaA",
+      "graduated_at": "2026-12-18T19:47:07Z"
+    },
+    {
+      "address": "BZXcMxHWxQrSnDd9GcBQvJp86zXnhXRQUkzkLDo8QKKa",
+      "group": "graduated",
+      "mint": "2HHPFu729BDt14U8yAaJF84pWgfN6v7j79W4iamMpump",
+      "pool": "AYcyNmpjAjxwnkdfvBnhVYea1AyPCnjUgs3UeMNEvLbR",
+      "graduated_at": "2026-12-31T00:15:14Z"
+    },
+    {
+      "address": "31xn6jPHHyiGjPuDwDnZNEkt1qris4opqjNFwEP1UpSm",
+      "group": "graduated",
+      "mint": "DvdquAUJUri4APpdeMupzSzQADFEQybzr5sKuPXtpump",
+      "pool": "FoJKSeTvrxYvDE78jo33CeQAr6xAphdSFzbKn53TdEFf",
+      "graduated_at": "2026-12-31T21:02:25Z"
+    },
+    {
+      "address": "gKbh6CjELJ9dkwq7wwecXVH11XgWUShQUsSt9KpEBro",
+      "group": "graduated",
+      "mint": "FUCxzSzGWZhfLWDvxdfhTTFLWdMrtVgD6gbb4V8tpump",
+      "pool": "GzdxgKADKFFEgwZqeQ4vEqMF36itaCXzJAC2LagGNKEf",
+      "graduated_at": "2027-01-01T12:21:35Z"
+    },
+    {
+      "address": "DRC6bT77ccgNBKHzBHZV2uuUniWsX84vPwf345SBpCzv",
+      "group": "graduated",
+      "mint": "4uV6MUjrjH6uJkM1kHEWDr5B3d8gfDR9dFtxaK3nEyMQ",
+      "pool": "GznGgu2kAVx38KE4NV22ykWKmjjsXWUi8533N4QUEjtc",
+      "graduated_at": "2026-12-31T07:26:57Z"
+    },
+    {
+      "address": "tRjNwsPJt21Nd786eAAXSBgeMsSUiqw2mqd5rZuqws7",
+      "group": "graduated",
+      "mint": "JADvpSz2Q8SCtyc4EyHXGbxCtUWzEpGaPVttJHUbpump",
+      "pool": "Fxq3i4SQ3AbyP1Wt6wdrPpweWd4P5s6sn449nB6FYvjL",
+      "graduated_at": "2027-01-01T01:08:52Z"
+    },
+    {
+      "address": "CWFop4mF4Y3q5Wwa3t2DywSqehumYXQFQzk7y12CQCSy",
+      "group": "baseline",
+      "mint": "9cEaXGsq9jpC7mnGGSqCyX72DVkXVwCXjNC1GWEnpump"
+    },
+    {
+      "address": "68qkQcb6wY9z4i4C31VmHwojH4n3V3bfqB6HAzM4knnU",
+      "group": "baseline",
+      "mint": "3ymnxC3QfSGCV3dLkFBE4UdUBJnRhv8Ccxb8pPAfKuBa"
+    },
+    {
+      "address": "CLntFR7xAd5nq9maAZ4aq4tC8RzJciPWRhHaTqCuBXaz",
+      "group": "baseline",
+      "mint": "Cz4dFHTcFiUPnWmL8ndvu8dJ8kdMbRwtuCDuHE1NomqM"
+    },
+    {
+      "address": "G6yi7aQf2xteqm6LzGnGEsgMP4kdviYVTF6wUCZs7pr7",
+      "group": "baseline",
+      "mint": "Ag4vjqhCjFdk9yW1GYD8jbABT1YQpLWSAkJFFmnTpump"
+    },
+    {
+      "address": "9wcMscRSKnkKseawsNnkqYrhXWtKPQEFdVKhVG54vnk4",
+      "group": "baseline",
+      "mint": "CnyFAQ1guHm5h2EX1ZgM8N2SJhffnXEmWBv9XzoZpump"
+    },
+    {
+      "address": "8iRgvARyM69hqRbGKKpphwi7Z8Uav2AEHkFh5pFRFYBB",
+      "group": "baseline",
+      "mint": "APNsKpeUhR1XzdcEcBxT1YQFvfLYjc3Dy4EmoGqnpump"
+    },
+    {
+      "address": "59hsc25rei7r2VFzhz66nbpSQ6TFcsfmLSESDZqiGtcJ",
+      "group": "baseline",
+      "mint": "BWfXt69w5h9a9RsRrmodqyMQhtkPUY1ridMizxHypump"
+    },
+    {
+      "address": "9k8fSCeUiFPt6umv9E5iWWeiHsPKtbN1W3BJNwXHfcdm",
+      "group": "baseline",
+      "mint": "Ctgngyex6hZMpojgyEKoKUSLfUNszGy2TfbLUazepump"
+    },
+    {
+      "address": "Atyg7QGfinkTgkN2EdUw5KWoFEvAehy5RGqhguPuWwpm",
+      "group": "baseline",
+      "mint": "HpFa8Ev7NJLxQdyw4WrFQM1DbHQyoqXhoajg2CkMXa1a"
+    },
+    {
+      "address": "5N9vDgeGtANR3XXrbsNxyCyyR2AAZ14vGHEWV67WrzkQ",
+      "group": "baseline",
+      "mint": "H3VNYhjwaA2q6v5pjfLM31N58UZF1dGmB7FeCSskpump"
+    },
+    {
+      "address": "8r4Q1fiUCZbMHV4BrCE2hQ3oxGFptSZ248GfE3F98CDF",
+      "group": "baseline",
+      "mint": "63WGFDmnhtD2tWYcZyYbCqCAntrvV9cgt9fnijqRpump"
+    },
+    {
+      "address": "7dB91wo1AvRd8Vy2SMrxf7o3b8JPeNzXJvMuzuJL4oEE",
+      "group": "baseline",
+      "mint": "7CJcCLJEHK25CbeN819eSESv2HLSWxxqekzbXu1Cpump"
+    },
+    {
+      "address": "DZsrMK3m7MFzNB9UJhijoD2LTa5U9k3sC4kFKiUzTS8Z",
+      "group": "baseline",
+      "mint": "HsyHv4LvErBRD5Sw4TdWF4vPNzDC7JeeUAx7XC1Rpump"
+    },
+    {
+      "address": "2kvedvd7Gq5xJrCkGoFzV6i7fKC35tu3MEQA4Eyvbqhr",
+      "group": "baseline",
+      "mint": "C5RWXEpdRtxzgyW8nTyauLuKn8LKj8b6PZZ4bp3fpump"
+    },
+    {
+      "address": "4GvmBq3B3oaSDXv2ixPGYoRLyhTHwi3C7ir5AeqvQ2Tb",
+      "group": "baseline",
+      "mint": "HnHLtt9d8bBvQVfbAeShHmreZb8bWJ7AJQGjhvuppump"
+    },
+    {
+      "address": "FeEjQ5HG19VZHATMKzJa3vmkagZ8MU3c1x3YChdv1qxu",
+      "group": "baseline",
+      "mint": "2Q1B7nivf2JeosNouJkqmMubyqKxwTAqUsd5f74Zpump"
+    },
+    {
+      "address": "7NCbnaMcac73PE6FUwv2wHzs7vwzXr7QX3ZwFqNHFNmz",
+      "group": "baseline",
+      "mint": "BJnzVmA497s8ujZiXteVTw1stAQSUzN6nRLpbiJSpump"
+    },
+    {
+      "address": "11111111111111111111111111111111",
+      "group": "baseline",
+      "mint": "BEakvrNAF4zbBUGELEgKXsQZkNZEMno7xQTLDpQ6pump"
+    },
+    {
+      "address": "GXrp55XT3z9mgykyKiBVgtqBV56A3JeaYfbddevyoFf9",
+      "group": "baseline",
+      "mint": "5RQVaJjcJzXpAS7sMjaCyqX1b3jahf4wuGhMQ9RApump"
+    },
+    {
+      "address": "EW1kG4vvHiDeapsjgVns5dD33ygbBeWoHw8nkEzmdAyL",
+      "group": "baseline",
+      "mint": "GYnfXUvVeNEcLUuNZAHgzE3LsnJ37UefrbvgVZdTpump"
+    },
+    {
+      "address": "Hk8mn3XJC2jVgpiujj8epHptva1Jf8woxjWp5LSQ8jX1",
+      "group": "baseline",
+      "mint": "5T1htJ73DdA1EWPBDcwmuTsGbg93C8kWFNrLKcQbpump"
+    },
+    {
+      "address": "vkrFgk72dv8dFm56GBkP6wj3UGY9dJTgxKHcNA6s1Eu",
+      "group": "baseline",
+      "mint": "DNT2nvhxMUJt1Lc1s2joH3cjDZfPYFo874pUMUeFpump"
+    },
+    {
+      "address": "5rzPRrgZ2AVinNhv7Xxm6isN8Q77N5Bz61yKxWSyb9jh",
+      "group": "baseline",
+      "mint": "2wnp44FivnzZo3tHuzLi38GAntnGrMD2SEfJJ2LR7CJn"
+    },
+    {
+      "address": "4C1iLGs38Gt7m83YngpBdnrNwwprY7H4mKsWMmqhAULm",
+      "group": "baseline",
+      "mint": "DV6MVQ24wFLqNcqCsBH77oTEgdrrYAxzjfsTei4Xpump"
+    },
+    {
+      "address": "GMpg9bJJSqumYF5B4npbpE89yW5nfKc24brnLt7ptYmB",
+      "group": "baseline",
+      "mint": "Drvy5BgLwLs4NqjWnCoxkRWb58EEtx8psMameNLgpump"
+    },
+    {
+      "address": "2fG6z6Z9RBMUzuoar7aTis7XuAvVsrypf2rQVKjDs8Bz",
+      "group": "baseline",
+      "mint": "5LHp1M2njYi43qJY5JHnhnf29ywR8Ebfgy3uzWFdpump"
+    },
+    {
+      "address": "5ncCGNo91iPLV7sS3c6FUTW9URCzeXtDox88Bs5vTF2n",
+      "group": "baseline",
+      "mint": "4jNXeBdjBM5xeofFyTpodfrPuNkVvEoRdrwLGaSMpump"
+    },
+    {
+      "address": "6jm49MMk3s273DMVwPsVkWauXfD4n7foX1oWJaXjJdUd",
+      "group": "baseline",
+      "mint": "6junab4P5y6oRaPDYTgu1p9iAX5wAg3MyogagDMNpump"
+    },
+    {
+      "address": "CbE42aNA94dtJ5rFhYbkwTWHQ5BccnhyqP7RNp7419pY",
+      "group": "baseline",
+      "mint": "BGdqGxbitzu9Bfq4i47PngXYPFwqcTK8B2KCHeorpump"
+    },
+    {
+      "address": "29VJxB2efiv9sUteXJo1jxHseSWUMYY7tCNdCMB8z3cy",
+      "group": "baseline",
+      "mint": "6WskQMu7gVu9JpSURthBQDdXp1W2fmMf25Lb8Wwhpump"
+    },
+    {
+      "address": "7uMcz6R9YfaiQQWpwfLbuocPHm2YRxwVDm592ZtCeJqA",
+      "group": "baseline",
+      "mint": "GG9xHWGfePX48HChYrcjRSzjMuSvDkb9eCMgyrcApump"
+    },
+    {
+      "address": "2G9KLaokGUwqJTu62SekGyHyJxXsue3uCqaASCCADH5r",
+      "group": "baseline",
+      "mint": "ALmci8o1BbsiJQXjxU7VctF3GH6eKauNJpRffVc1pump"
+    },
+    {
+      "address": "ASGrG88dZKbeUGYrR45EefSoKfPWCtRcquoGi9Pis6pJ",
+      "group": "baseline",
+      "mint": "GiwgEYXKnQugDh4AD4B8xptyGUsxxdBp6onkpc4ppump"
+    },
+    {
+      "address": "GYnViFdwPNZPQ2FjtpRJgdiYAeCLKS2aM22uBCWMoGB1",
+      "group": "baseline",
+      "mint": "FgbDGdKKKTjEej849MVM7NCmjMqs8FDNoK7cvZgYpump"
+    },
+    {
+      "address": "4wqQfAyvwf5QYRwSNkNM2kfaBzTcYoc84dd1gjH3GZL4",
+      "group": "baseline",
+      "mint": "LVLxABdQCdgToZV3YZP6SF9Kpihk8YsUPti7UKZpump"
+    },
+    {
+      "address": "ZkU9Bq3idKX9zTGCHPPGnYzKEUTiGtvmBhbhpKAgCU3",
+      "group": "baseline",
+      "mint": "2C7fKtoJrUHitN7DaMEvFjkowKKoY7XZoTcP1dVKBGvz"
+    },
+    {
+      "address": "AqjuN4CwA3z2zxFVPNGh53pFfMjxLeeAxQoBxXvrodC9",
+      "group": "baseline",
+      "mint": "MyZ8PNZNSshxycfCQvnNdRGp2f6ok9sZT7EKRbcpump"
+    },
+    {
+      "address": "HLbYCYpnwSuUi5SEyZTmmj2iHYyrKqCS5FVmD1jhi7yQ",
+      "group": "baseline",
+      "mint": "BcCzcHoDK8HzYspB1ZCCwmDsPsNJewZtpJjJoUGipump"
+    },
+    {
+      "address": "3PmxPTU7vBpVH3seNLbuLnqtAH1J9tZXw92XNj8r5JmG",
+      "group": "baseline",
+      "mint": "GdTBq3y5EcELMX5PVjHcxDB4nd15odyCS3F9gHrdpump"
+    },
+    {
+      "address": "6To1B1f8qAwDWfnD5w7L67Df89Aw1hEM4ncBx7SKyFVB",
+      "group": "baseline",
+      "mint": "KHksPsyvEUtduNPzfWLWWv6rx5Nn6FYzpXavX6zpump"
+    },
+    {
+      "address": "32zxPiKgHTkvKNkwEHNRKQxNUPixHM2VL2JSG36tERpN",
+      "group": "baseline",
+      "mint": "7tSuFkDzBzasFNbcFM3ibkVGjsnwk1H8o1AGGXd7pump"
+    },
+    {
+      "address": "7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs",
+      "group": "baseline",
+      "mint": "BybYUB2mQ5moBgQ6u2K93Bz7LH9LxuB4eVAc2DgPNQwb"
+    },
+    {
+      "address": "Gx5BPR7AgXsZBfEWYpkGVaUcdxmPUTgwZbnsRqN1TCzr",
+      "group": "baseline",
+      "mint": "5zPkz15r5aNsDiwnpehVy7eQYWqokGhuExuB5oSpump"
+    },
+    {
+      "address": "9dK9yVvbVB9GYUijB6hMJm8NcDcTDzKKx6UXwqAcXHu1",
+      "group": "baseline",
+      "mint": "EYQm9cUznKjRS2bPPg72dpurQA8D61Qe3yrwHLZ8pump"
+    },
+    {
+      "address": "13aHmnRF3ja6kNFv7sa99m2DU4usWLvinB5ggD2iXmxw",
+      "group": "baseline",
+      "mint": "G1EpihJNKSRF71LzDwbtXE1anbLL2xC3AvhRvvT8pump"
+    },
+    {
+      "address": "727kaF2F1VMsCPP3DcmchJ5yQz2NuLYV9UG1EyDwQhdB",
+      "group": "baseline",
+      "mint": "5gNWgn3khDJyk2kodEriJzXBGkNphvi6DqNy4isPpump"
+    },
+    {
+      "address": "2QDAAs6kD4QmG5m5xwMnxBFdD9rkYi3Fzb9TUxciWY1u",
+      "group": "baseline",
+      "mint": "9RzwpLt7Z1NDWawevGoV6tpHRFA8piuMCjoKCy6zpump"
+    },
+    {
+      "address": "WWtihRbFeNvbxSLHuuHhS7XirNbWvVq16yPTxQkJxz4",
+      "group": "baseline",
+      "mint": "CLv6cUh1nL16SyC8BEnnaUy1fsSN1tVFG4oG2fWApump"
+    },
+    {
+      "address": "6X9d1wRRmwD8MELgCoJ3wXJBJE4H8xcFVJeJxmYkK7C3",
+      "group": "baseline",
+      "mint": "5HMBif1c3bHP6FA98TyD3WfK9WfZ3oVjQTzeHdkgpump"
+    },
+    {
+      "address": "r9AfQPXBtFGqtVvFkCFvG5epFghAbde5YyoFhwGvfN9",
+      "group": "baseline",
+      "mint": "57qjMmwR38Xr3MAZtE5CfHaznkoTCTvBd1HLcD1epump"
+    },
+    {
+      "address": "Bbkt58HG3TUjsET1EK5MT8GvgjgokrqkyXerTHi3txFd",
+      "group": "baseline",
+      "mint": "fdDY7z2kPaw1DkZ9J6sULtUD4icTQ5TRiLUU3jfpump"
+    },
+    {
+      "address": "4ZY8jMnbwAVTh25LmdaGrZkoJ4S4PTD7Jjxfj9vH72N8",
+      "group": "baseline",
+      "mint": "HXpCcVgp1b4s3dydo6ZL2gN8m8GX3YRoFqUmLkj9pump"
+    },
+    {
+      "address": "BKQFZepHfBnfYCnZrcNGy9TQyEyVi9pJeB3MUG3bpGpo",
+      "group": "baseline",
+      "mint": "uXMt5QGFSSpDwXmiBuPfu5qtYkRK8xFsmNqmpJx6wrQ"
+    },
+    {
+      "address": "FzuY3qVQLxeEPw2B2kkhiBEfd2Fe78wLxYVw2VxTiVm9",
+      "group": "baseline",
+      "mint": "2U8Z6SFqsda9fnMXfWNYm8kYaSfJghM9kVGm7VjLpump"
+    },
+    {
+      "address": "5tzTrS3H4xZzXXC3YmsLrtqugpNy7RA7WuHdLsFmWuVc",
+      "group": "baseline",
+      "mint": "4Xxa3irecRR2FK633r17P2St3UEU9S3DTFhW7Fc4pump"
+    },
+    {
+      "address": "Efuate1Gjdm2jAUrsSwetrge6dTs7zGgF4pcj8n6ddE",
+      "group": "baseline",
+      "mint": "3uUoKG36RmfR1PF3y2NM8Ej61VmKHxoVamXswk8SMkZK"
+    },
+    {
+      "address": "5JnLcVu4KhBApotKrRoCa2z3dLfTDUVi2DqHKbuYGofE",
+      "group": "baseline",
+      "mint": "9pcWB4tEu4pJJP9onafDDusHqHrhFkYksTCt9UCVpump"
+    },
+    {
+      "address": "Gj9igTXr6BStyiSTX2yhU9PkpeUMMzDqXAYTKUuUoMu2",
+      "group": "baseline",
+      "mint": "CBdRCzV2NKDQWFg93eQqPRPs3Psor3XiauAm38r6pump"
+    },
+    {
+      "address": "riEn5EXYULFcRGyBxEh1rsw6dkVojnmpZ1oa8oyBoj4",
+      "group": "baseline",
+      "mint": "ACYz2a3AjstQWsqHZG2X5hpSikR4LgvoBj9imwyPdNdR"
+    },
+    {
+      "address": "DJ3bK7HCKammLZVNLTuubmSTB7D8jnUdZEpfRQM1jGhi",
+      "group": "baseline",
+      "mint": "6re5f7KoS7giQojMcAdYiHqjYqMCaVnQLAJY5CYepump"
+    },
+    {
+      "address": "4PRrv2FCbGqfTpi7g3BZTfn2EP44fHrjxZwp36gNoVS9",
+      "group": "baseline",
+      "mint": "F1XqLnCk21nkQddEkF8NdB7f52eGFxY9e8nRDvfepump"
+    },
+    {
+      "address": "76Duo1KiE9gQHmeYWvjpWbFhHZ1s8h8gEEquwkZM5emR",
+      "group": "baseline",
+      "mint": "HEpmpyEemiSS8vBHH21nCqiC527vZKNCn3zkZXhipump"
+    },
+    {
+      "address": "3xzwKd4gBpP9t3cMGdyBmjwMiWexmnRGeTRLrc88ZuMe",
+      "group": "baseline",
+      "mint": "DHm3fWETrhy2cpxecrrmdwq7dfjPorAM4mN6GQUpump"
+    },
+    {
+      "address": "4oTGNSUo68ucyoUD2VZecjvdNN3EH7MGuwPDB4DhRfC1",
+      "group": "baseline",
+      "mint": "FT7Fe92LkqLefDYiWSjrX3yBW3KxQj7Q8Kuxs9SApump"
+    }
+  ]
+}
