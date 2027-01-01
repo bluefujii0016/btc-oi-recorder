@@ -243,7 +243,26 @@ def cmd_probe(args):
         cv = read_bonding_curves(mints)
         print(name, "件数", len(rows), "先頭", rows[:2])
         print(name, "bonding curve あり", len(cv), "/", len(mints), "complete", sum(1 for v in cv.values() if v["complete"]),
-              "creator例", [v["creator"][:8] for v in list(cv.values())[:3]])
+              "creator例", [v["creator"][:8] for v in list(cv.values())[:3]], "data長", sorted({v["len"] for v in cv.values()}))
+        if not want:
+            # 3) creator の読み方の照合: 新しい銘柄の最初の取引の手数料払い主と比べ、その取引が create に分類されるかも見る
+            n = 0
+            for m in mints:
+                if m not in cv or n >= 4:
+                    continue
+                ss = dw.get_sigs(m, limit=1000)
+                if not ss or len(ss) >= 1000:
+                    continue
+                first = ss[-1]
+                tx = dw.get_tx(first["signature"])
+                if not tx:
+                    continue
+                payer = dw._keys(tx)[0]
+                ev = dw.classify(tx, payer)
+                print("照合", m[:8], "creator", cv[m]["creator"][:8], "最初の取引の払い主", payer[:8],
+                      "一致" if payer == cv[m]["creator"] else "不一致", "分類", ev and ev.get("kind"), ev and (ev.get("mint") == m),
+                      "logs有", bool(tx["meta"].get("logMessages")), "version", tx.get("version"))
+                n += 1
 
 
 def main():
