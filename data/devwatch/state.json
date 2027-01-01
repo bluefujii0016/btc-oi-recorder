@@ -40,9 +40,17 @@
     "tRjNwsPJt21Nd786eAAXSBgeMsSUiqw2mqd5rZuqws7": "4ES1vdj72dMogL7eVpYeYj82LxREigPq5KSYpJvtWkJEWUuSSXCR8TWuadCTPG65ZCQA25pJNSiLHvu71Zcs9c9C",
     "CWFop4mF4Y3q5Wwa3t2DywSqehumYXQFQzk7y12CQCSy": "2QRdnG3xk9H5yZsJSVb4mkpQCA2Rkn1n884vmrddAQGpCQxJPxmuyvDNiYk2xWrM3yKLMU35zdTJQ7yeFX6JSnhL",
     "68qkQcb6wY9z4i4C31VmHwojH4n3V3bfqB6HAzM4knnU": "gwe5T1prt5zZxqG4LvyiRRCGTnAd284ebcTjmnsqBWqmTkQThMMA4t7kHBWzk3iFTeU9ZEcNyfXD4Jx7FuDSUoa",
-    "CLntFR7xAd5nq9maAZ4aq4tC8RzJciPWRhHaTqCuBXaz": "4Bh3fiH2EtxxJbQPuHRzU1tXSnsXGreX8XqjgmqHsHRtb1RjZGCwaBHgjYdQDHvGUYRXw6zecr7L1yR7WtHV7uWp"
+    "CLntFR7xAd5nq9maAZ4aq4tC8RzJciPWRhHaTqCuBXaz": "4Bh3fiH2EtxxJbQPuHRzU1tXSnsXGreX8XqjgmqHsHRtb1RjZGCwaBHgjYdQDHvGUYRXw6zecr7L1yR7WtHV7uWp",
+    "G6yi7aQf2xteqm6LzGnGEsgMP4kdviYVTF6wUCZs7pr7": "2TRzjfTNw3WcL1bHfdL6Mdiqtr35bvThYrL4Jh1AgojFcnmj2J4wgLbNkHNNci6x4o27rmhyJXTxAVQkPi9mTUAT",
+    "9wcMscRSKnkKseawsNnkqYrhXWtKPQEFdVKhVG54vnk4": "55Gt1Hrpr7AkatNnAF9B8H8E3VXWyJhkkwQ8k72s5CRWtcSqmebjMBfCSvAfwNpewSU6tkeDcuiFQq1Ky1yHBXdL",
+    "8iRgvARyM69hqRbGKKpphwi7Z8Uav2AEHkFh5pFRFYBB": "3JT1cGHEhBKozKqMgmiXHb1UCvhHWLCayCiLPiSU7yN7jWnj98fGoD5FjHJ2uWCcU31muaCZX89zrLKmq1ZD6Neg",
+    "9k8fSCeUiFPt6umv9E5iWWeiHsPKtbN1W3BJNwXHfcdm": "Yvxj7DeN6QetWvFWAdgimDYD44fmCqzNxuuFcTRoNh848x6jRADTztLmVFngfh9ihUdMHSUwAGm6nvm7oVz7gmT",
+    "5N9vDgeGtANR3XXrbsNxyCyyR2AAZ14vGHEWV67WrzkQ": "5u44xgdz7HDxgXFWKtzk9yehsYsRvtDC27Ek91p21q2TnPgHeCwb1uRMiznD3nZrszfRPVYHLYXQF1YNsFp6oJUm",
+    "8r4Q1fiUCZbMHV4BrCE2hQ3oxGFptSZ248GfE3F98CDF": "5daRy9a7HtMgr2UN5MiDiNtJVanhgooVAYV5UhpT9zez9KBzRYRBxUMJtzPCJMhYufbBvFYDJBGzGZ4dvLR2TjpW",
+    "7dB91wo1AvRd8Vy2SMrxf7o3b8JPeNzXJvMuzuJL4oEE": "3gbVpgv2nPGECsc4161ZctZFN3H81gtNTCAmpRuMe5UafU35wz5S1ZqN3FcyrjY7E2X8CfnSv2g7aSj1yXi3tZwT",
+    "DZsrMK3m7MFzNB9UJhijoD2LTa5U9k3sC4kFKiUzTS8Z": "2jUTExDqF31nsGvwBbHNRFTg9wRzPSfTgDMvBtb3V1XfTti2DCfr24JsZL4qoDXrZxnCxjDM2nACYLXiCesJkeqf"
   },
-  "next_index": 107,
+  "next_index": 117,
   "excluded": {
     "6FWhUybWmnjsQ933v2r6o7bhEG5yH9g9XsV7NVWKj5EW": {
       "at": "2027-01-01T16:25:40Z",
@@ -61,6 +69,18 @@
       "reason": "15分ほどで1000件超の取引（botの回転とみなす）",
       "group": "graduated",
       "label": "graduated:8FUpBt"
+    },
+    "59hsc25rei7r2VFzhz66nbpSQ6TFcsfmLSESDZqiGtcJ": {
+      "at": "2027-01-01T18:10:39Z",
+      "reason": "15分ほどで1000件超の取引（botの回転とみなす）",
+      "group": "baseline",
+      "label": "baseline:BWfXt6"
+    },
+    "Atyg7QGfinkTgkN2EdUw5KWoFEvAehy5RGqhguPuWwpm": {
+      "at": "2027-01-01T18:11:58Z",
+      "reason": "15分ほどで1000件超の取引（botの回転とみなす）",
+      "group": "baseline",
+      "label": "baseline:HpFa8E"
     }
   }
 }
