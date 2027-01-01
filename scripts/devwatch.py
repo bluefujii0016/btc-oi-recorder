@@ -50,7 +50,8 @@ MEASURE = {
     "horizons_s": [60, 300, 900, 3600],        # 入ってから何秒後の値段と比べるか
     "pre_s": 60,                               # 出来事の前の基準値段（devの取引の60秒前）
     "wait_s": 70 * 60,                         # この時間がたってから測る
-    "price_samples": 3,                        # 各時点で近い取引を何件読んで中央値にするか
+    "price_samples": 3,
+    "max_lag_s": 20,                           # 狙った時刻からこれ以上後の取引しかなければ、その時点の値段は空にする                        # 各時点で近い取引を何件読んで中央値にするか
     "sig_list_pages": 5,                       # 署名一覧をこのページ数（1ページ1000件）で読み切れなければブロックを直接読む
     "kinds": ["create", "sell", "buy", "token_out"],
 }
@@ -334,7 +335,7 @@ def mint_sigs_between(mint, t_from, t_to, max_pages):
 def price_at(sigs, mint, t, n, cache):
     """時刻 t 以降で最初の取引から n 件の値段の中央値。t より前に取引がなければ直前の取引も使う。"""
     after = [s for s in sigs if s["blockTime"] >= t]
-    cands = after[: n * 3] if after else sigs[-n * 3:]
+    cands = after[: n * 15] if after else []  # 何もしないbotの取引が多いので多めに候補を読む
     prices, used_t = [], None
     for s in cands:
         sig = s["signature"]
@@ -414,7 +415,7 @@ def measure_one(ev):
             offsets.add(d + h)
     # 売買の少ない銘柄は署名一覧から、多い銘柄（一覧を読み切れない）はブロックを直接読む
     sigs, complete = mint_sigs_between(ev["mint"], t0 - m["pre_s"] - 120, t_end, m["sig_list_pages"])
-    method = "sig_list" if complete else "blocks"
+    method = ev.get("_force_method") or ("sig_list" if complete else "blocks")
     ref_slot, ref_t = ev.get("slot"), t0
     if method == "blocks" and not ref_slot:
         ref_slot = rpc("getSlot", [{"commitment": "confirmed"}])
@@ -426,7 +427,10 @@ def measure_one(ev):
             p, used = price_at(sigs, ev["mint"], t0 + off, m["price_samples"], cache)
         else:
             p, used = price_at_blocks(ev["mint"], t0 + off, ref_slot, ref_t, m["price_samples"])
-        points[str(off)] = {"p": p, "lag_s": (used - (t0 + off)) if used else None}
+        lag = (used - (t0 + off)) if used else None
+        if lag is not None and lag > m["max_lag_s"]:
+            p = None  # 狙った時刻から離れすぎた値段は使わない
+        points[str(off)] = {"p": p, "lag_s": lag}
     ret = {}
     for d in m["entry_delays_s"]:
         pe = points[str(d)]["p"]
@@ -529,13 +533,18 @@ def cmd_probe(args):
             print("測定の動作確認に使える銘柄がありませんでした")
             return
         mint, ss = best
-        mid = ss[len(ss) // 2]["blockTime"]
-        slot_mid = ss[len(ss) // 2].get("slot")
-        fake = {"sig": "probe", "wallet": "probe", "kind": "buy", "mint": mint, "t": mid - 240, "slot": slot_mid - 600 if slot_mid else None}
-        r = measure_one(fake)
-        print(json.dumps({"mint": r["mint"], "sigs_seen": len(ss), "span_s": ss[0]["blockTime"] - ss[-1]["blockTime"],
-                          "method": r["price_method"], "n_sigs": r["n_sigs_in_window"],
-                          "tx_read": r["tx_read"], "points": r["points"], "ret_pct": r["ret_pct"]}, ensure_ascii=False))
+        m0 = MEASURE
+        MEASURE = {**m0, "entry_delays_s": [2, 5], "horizons_s": [5, 15], "pre_s": 5}
+        t_first = ss[-1]["blockTime"]
+        slot_first = ss[-1].get("slot")
+        t0 = t_first + 10
+        for method in ("sig_list", "blocks"):
+            fake = {"sig": "probe", "wallet": "probe", "kind": "buy", "mint": mint, "t": t0,
+                    "slot": slot_first + 25 if slot_first else None, "_force_method": method}
+            r = measure_one(fake)
+            print(json.dumps({"mint": r["mint"], "sigs_seen": len(ss), "span_s": ss[0]["blockTime"] - t_first,
+                              "method": r["price_method"], "tx_read": r["tx_read"],
+                              "points": r["points"], "ret_pct": r["ret_pct"]}, ensure_ascii=False))
 
 
 def main():
