@@ -1,0 +1,51 @@
+name: Hyperliquid carry paper record (hourly)
+
+# 資金調達の受け取り（現物ロング＋無期限ショート）を紙で記録する。お金は動かさない。
+# 公開データから開始時刻以降を毎回作り直すので、飛んでも欠けない。中身は scripts/hl_carry_paper.py と data/hl_carry_paper/README.md。
+# GitHubの定期実行はこのリポジトリでほとんど動かないため、cron-job.org から15分ごとに起動される SAR Tracker の完了に続けて動き、
+# 毎時0〜14分の回だけ作り直す（既存の hl_positions.yml・devwatch.yml には手を入れていない）。2027-02-01 以降は何もしない。
+
+on:
+  workflow_run:
+    workflows: ["SAR Tracker (15m)"]
+    types: [completed]
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: hl-carry-paper
+      cancel-in-progress: false
+    steps:
+      - name: Gate (once an hour, until 2027-02-01 01:00 UTC)
+        id: gate
+        run: |
+          M=$(date -u +%M); NOW=$(date -u +%s); STOP=$(date -u -d 2027-02-01T01:00:00Z +%s)
+          if [ "$NOW" -gt "$STOP" ]; then echo "run=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$((10#$M))" -lt 15 ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'yes'
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'yes'
+        with:
+          python-version: "3.11"
+      - name: Build ledger
+        if: steps.gate.outputs.run == 'yes'
+        run: python -u scripts/hl_carry_paper.py build
+      - name: Commit
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          git config user.name "hl-carry-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/hl_carry_paper/ || true
+          git diff --cached --quiet || git commit -m "hl carry paper: $(date -u +'%Y-%m-%d %H:%M') UTC [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && break
+            sleep 5
+          done
