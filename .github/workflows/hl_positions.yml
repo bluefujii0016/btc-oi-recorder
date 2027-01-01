@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 12
     permissions:
       contents: write
+      actions: write
     concurrency:
       group: hl-positions
       cancel-in-progress: false
@@ -42,3 +43,11 @@ jobs:
             echo "push失敗、再試行します ($i/3)"
             sleep 5
           done
+
+      - name: Start devwatch recorder
+        # devwatch（ミームのdevウォレット記録）はGitHubの定期実行が動かないので、ここから続けて起動する。失敗してもこの記録には影響しない
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run devwatch.yml --ref main

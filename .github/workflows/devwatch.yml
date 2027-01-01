@@ -5,11 +5,8 @@ name: devwatch recorder (15m)
 # 測定はブロック時刻が基準なので、GitHubの定期実行が遅れても結果は変わらない。
 
 # GitHubの定期実行はこのリポジトリではほとんど動かないので、外から15分ごとに起動されている
-# 「Hyperliquid positions recorder (15m)」が終わるたびに続けて動く（そちらが止まればこちらも止まる）。
+# hl_positions.yml の最後の手順がこれを起動する（そちらが止まればこちらも止まる）。
 on:
-  workflow_run:
-    workflows: ["Hyperliquid positions recorder (15m)"]
-    types: [completed]
   schedule:
     - cron: "12,27,42,57 * * * *"
   workflow_dispatch: {}
