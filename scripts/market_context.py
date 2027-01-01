@@ -357,6 +357,10 @@ def candle_context(t_end, b15_recent):
     if len(s15) >= cs.N:
         out["shp"] = cs.mask(cs.detect(s15))
         out["shp_version"] = cs.VERSION
+        # 形ごとの時刻（済んだ形を抜けた順、収束中は最後）。[形, 始まりの足の開始UTC, 終わりの足の確定UTC, 済んだ=1]
+        seq = cs.detect_seq(s15)
+        out["shp_seq"] = [[x["k"], t_end - (cs.N - x["i0"]) * 900, t_end - (cs.N - 1 - x["i1"]) * 900, 1 if x["done"] else 0] for x in seq]
+        out["shp_code"] = cs.seq_code(seq)
     return out
 
 

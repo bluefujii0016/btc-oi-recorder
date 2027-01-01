@@ -9,7 +9,7 @@
 - 三角持ち合い: 直近の山2つが切り下がり、谷2つが切り上がり、最後の山と谷の幅が前の山と谷の幅の SHRINK 以下。最後の山か谷が直近 24本以内。
   今の終値が最後の山より上なら上抜け、最後の谷より下なら下抜け、間なら収束中
 """
-VERSION = 1
+VERSION = 2  # 2: detect_seq で形ごとの始まりと終わり（抜けた足）を出す。判定そのものは1と同じ
 N = 96
 SWING, EQ, DEPTH, HEAD, SHOULDER, SHRINK, RECENT = 0.006, 0.004, 0.01, 0.003, 0.006, 0.6, 48
 
@@ -107,3 +107,74 @@ def detect(bars):
 
 def mask(found):
     return sum(1 << i for i, (k, _) in enumerate(PATTERNS) if k in found)
+
+
+def detect_seq(bars):
+    """detect と同じ形を、24時間の中で起きた順に並べて返す（2027-01-01、Yuukiさんの依頼「こうなって→こうなって→今はこう」）。
+    各要素は dict(k=形, i0=形の最初の山か谷の位置, i1=ネックラインや持ち合いを抜けた足の位置（収束中は最後の足）, done=済んだ形か)。
+    位置は最後の N 本の中の番号（0＝一番古い、N-1＝2点目の足）。済んだ形を抜けた足の順に並べ、収束中の形を最後に置く。"""
+    if len(bars) < N:
+        return []
+    found = detect(bars)
+    if not found:
+        return []
+    bars = bars[-N:]
+    hh = [float(b["h"]) for b in bars]
+    ll = [float(b["l"]) for b in bars]
+    cc = [float(b["c"]) for b in bars]
+    last = N - 1
+    pv = pivots(hh, ll)
+    Hs = [x for x in pv if x[0] == "H"]
+    Ls = [x for x in pv if x[0] == "L"]
+
+    def first(after, cond):
+        for i in range(after + 1, N):
+            if cond(i):
+                return i
+        return last
+
+    def line(t1, t2, i):
+        if t2[1] == t1[1]:
+            return t2[2]
+        return t2[2] + (t2[2] - t1[2]) / (t2[1] - t1[1]) * (i - t2[1])
+
+    out = []
+    if "double_top" in found:
+        a, b = Hs[-2], Hs[-1]
+        neck = min(x[2] for x in Ls if a[1] < x[1] < b[1])
+        out.append(dict(k="double_top", i0=a[1], i1=first(b[1], lambda i: cc[i] < neck), done=True))
+    if "double_bottom" in found:
+        a, b = Ls[-2], Ls[-1]
+        neck = max(x[2] for x in Hs if a[1] < x[1] < b[1])
+        out.append(dict(k="double_bottom", i0=a[1], i1=first(b[1], lambda i: cc[i] > neck), done=True))
+    if "head_shoulders" in found:
+        a, m, z = Hs[-3:]
+        t1 = min([x for x in Ls if a[1] < x[1] < m[1]], key=lambda x: x[2])
+        t2 = min([x for x in Ls if m[1] < x[1] < z[1]], key=lambda x: x[2])
+        out.append(dict(k="head_shoulders", i0=a[1], i1=first(z[1], lambda i: cc[i] < line(t1, t2, i)), done=True))
+    if "inv_head_shoulders" in found:
+        a, m, z = Ls[-3:]
+        t1 = max([x for x in Hs if a[1] < x[1] < m[1]], key=lambda x: x[2])
+        t2 = max([x for x in Hs if m[1] < x[1] < z[1]], key=lambda x: x[2])
+        out.append(dict(k="inv_head_shoulders", i0=a[1], i1=first(z[1], lambda i: cc[i] > line(t1, t2, i)), done=True))
+    for k in ("triangle", "triangle_up", "triangle_down"):
+        if k in found:
+            h1, h2, l1, l2 = Hs[-2], Hs[-1], Ls[-2], Ls[-1]
+            i0 = min(h1[1], l1[1])
+            if k == "triangle":
+                out.append(dict(k=k, i0=i0, i1=last, done=False))
+            else:
+                up = k == "triangle_up"
+                out.append(dict(k=k, i0=i0, i1=first(max(h2[1], l2[1]), lambda i: cc[i] > h2[2] if up else cc[i] < l2[2]), done=True))
+    out.sort(key=lambda x: (not x["done"], x["i1"], x["i0"]))
+    return out
+
+
+def seq_code(seq):
+    """記録ページへのリンク用に、形を PATTERNS の順（ビットの順）に3つまで、始まりと終わりを各1文字（3本＝45分単位の36進、
+    0＝一番古い）で並べた6文字。無い所は '--'。"""
+    B = "0123456789abcdefghijklmnopqrstuvwxyz"
+    order = [k for k, _ in PATTERNS]
+    items = sorted(seq, key=lambda x: order.index(x["k"]))[:3]
+    s = "".join(B[min(35, x["i0"] // 3)] + B[min(35, x["i1"] // 3)] for x in items)
+    return s + "-" * (6 - len(s))
