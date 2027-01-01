@@ -28,11 +28,11 @@ jobs:
           python-version: "3.11"
 
       - name: Record dev wallet activity
-        run: python scripts/devwatch.py record
+        run: python -u scripts/devwatch.py record --minutes 7
 
       - name: Measure price moves after events
         if: always()
-        run: python -u scripts/devwatch.py measure --max 20 --minutes 16
+        run: python -u scripts/devwatch.py measure --max 20 --minutes 10
 
       - name: Commit
         if: always()

@@ -359,40 +359,56 @@ def cmd_record(args):
         print("wallets.json に監視するウォレットがまだありません。何もしません。")
         return
     state = load_json(STATE, {"last_sig": {}})
-    rows = []
-    for w in wallets:
+    # 前回途中で止まったところから順に回す（全員を毎回読み切れなくても、偏りなく進む）
+    start = state.get("next_index", 0) % len(wallets)
+    order = wallets[start:] + wallets[:start]
+    deadline = time.time() + args.minutes * 60
+    n_rows = n_done = 0
+    for j, w in enumerate(order):
+        if time.time() > deadline:
+            state["next_index"] = (start + j) % len(wallets)
+            break
         addr = w["address"]
         added = dt.datetime.fromisoformat(w["added_at"].replace("Z", "+00:00")).timestamp()
         last = state["last_sig"].get(addr)
         new = []
         before = None
-        for _ in range(10):  # 1回で最大1万件までさかのぼる
-            page = get_sigs(addr, before=before, until=last)
-            if not page:
-                break
-            for s in page:
-                if s.get("blockTime") and s["blockTime"] < added:
-                    page = None
+        try:
+            for _ in range(10):  # 1回で最大1万件までさかのぼる
+                page = get_sigs(addr, before=before, until=last)
+                if not page:
                     break
-                new.append(s)
-            if page is None or len(page) < 1000:
-                break
-            before = page[-1]["signature"]
-        if new:
-            state["last_sig"][addr] = new[0]["signature"]
-        for s in reversed(new):  # 古い順に読む
-            if s.get("err") is not None:
-                continue
-            ev = classify(get_tx(s["signature"]), addr)
-            if ev:
-                ev["label"] = w.get("label")
-                ev["t_iso"] = iso(ev["t"])
-                ev["recorded_at"] = iso(int(time.time()))
-                rows.append(ev)
-        print(f"{w.get('label') or addr[:6]}: 新しい署名 {len(new)} 件")
-    append_jsonl(EVENTS, rows)
+                stop = False
+                for sg in page:
+                    if sg.get("blockTime") and sg["blockTime"] < added:
+                        stop = True
+                        break
+                    new.append(sg)
+                if stop or len(page) < 1000:
+                    break
+                before = page[-1]["signature"]
+            new.reverse()  # 古い順に読む
+            rows = []
+            for sg in new[: args.per_wallet]:
+                if sg.get("err") is None:
+                    ev = classify(get_tx(sg["signature"]), addr)
+                    if ev:
+                        ev.update({"label": w.get("label"), "group": w.get("group"), "t_iso": iso(ev["t"]),
+                                   "recorded_at": iso(int(time.time()))})
+                        rows.append(ev)
+                state["last_sig"][addr] = sg["signature"]  # 読んだところまで進める（残りは次の回）
+            append_jsonl(EVENTS, rows)
+            n_rows += len(rows)
+            if len(new) > args.per_wallet:
+                print(f"{w.get('label') or addr[:6]}: 新しい署名 {len(new)} 件のうち {args.per_wallet} 件まで読んだ（残りは次回）")
+        except Exception as e:  # 1人の失敗で他を止めない
+            print(f"{addr[:8]} 失敗: {e}", file=sys.stderr)
+        save_json(STATE, state)
+        n_done += 1
+    else:
+        state["next_index"] = 0
     save_json(STATE, state)
-    print(f"events.jsonl に {len(rows)} 件を追加")
+    print(f"{n_done}/{len(wallets)} 人を読み、events.jsonl に {n_rows} 件を追加")
 
 
 # ---------------------------------------------------------------- measure
@@ -647,7 +663,9 @@ def cmd_probe(args):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("record")
+    pr = sub.add_parser("record")
+    pr.add_argument("--minutes", type=float, default=7, help="この分数を過ぎたら次のウォレットに進まない")
+    pr.add_argument("--per-wallet", type=int, default=150, help="1人あたり1回で読む取引の上限")
     pm = sub.add_parser("measure")
     pm.add_argument("--max", type=int, default=20, help="1回で測る件数の上限")
     pm.add_argument("--minutes", type=float, default=18, help="この分数を過ぎたら次の件に進まない")
