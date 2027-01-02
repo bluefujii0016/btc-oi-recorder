@@ -2,28 +2,28 @@
  "start": "2027-01-02T00:00:00Z",
  "measure": "2027-02-01T00:00:00Z",
  "notional_usd": 1000.0,
- "built_at": "2027-01-02T09:01:03Z",
+ "built_at": "2027-01-02T10:00:57Z",
  "coins": {
   "BTC": {
    "spot_pair": "@142",
-   "hours": 9,
-   "cum_funding_usd": 0.025,
-   "basis_pnl_usd": -0.2784,
-   "costs_usd": 2.2894,
-   "net_usd": -2.5428,
-   "funding_apr": 0.0243,
+   "hours": 10,
+   "cum_funding_usd": 0.0322,
+   "basis_pnl_usd": -0.1519,
+   "costs_usd": 2.289,
+   "net_usd": -2.4087,
+   "funding_apr": 0.0282,
    "worst_basis_usd": -0.2993,
    "missing_rate_hours": 0
   },
   "HYPE": {
    "spot_pair": "@107",
-   "hours": 9,
-   "cum_funding_usd": -0.0039,
-   "basis_pnl_usd": -1.2258,
-   "costs_usd": 2.2634,
-   "net_usd": -3.4931,
-   "funding_apr": -0.0038,
-   "worst_basis_usd": -1.5061,
+   "hours": 10,
+   "cum_funding_usd": 0.0081,
+   "basis_pnl_usd": -1.672,
+   "costs_usd": 2.2547,
+   "net_usd": -3.9186,
+   "funding_apr": 0.0071,
+   "worst_basis_usd": -1.672,
    "missing_rate_hours": 0
   }
  }
